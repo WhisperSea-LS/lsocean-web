@@ -1,0 +1,29 @@
+name = "lsocean-development"
+main = "src/index.js"
+compatibility_date = "2026-12-05"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/icon.png"]
+
+[[durable_objects.bindings]]
+name = "OAUTH_REGISTRY"
+class_name = "OAuthRegistry"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OAuthRegistry"]
+
+# Bind the account service here; it must implement GET /internal/session and
+# return {"uid":"..."} for a valid Authorization: Bearer token.
+[[services]]
+binding = "ACCOUNT"
+service = "account"
+
+[vars]
+OAUTH_VAULT_SCOPE_ENABLED = "true"
+PUBLIC_ORIGIN = "https://development.lsocean.us.ci"
+ACCOUNT_PUBLIC_ORIGIN = "https://account.lsocean.us.ci"
+# Replace with a random, unique 32-character lowercase hexadecimal ID.
+ACCOUNT_OAUTH_CLIENT_ID = "2acff6a389f94df79f9341af38902d10"

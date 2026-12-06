@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/icon.png">
+    <title>听书 · 难以攻陷(?)的童年挚友</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #eef3fb;
+            --ink: #1b2740;
+            --muted: #687892;
+            --glass: rgba(255, 255, 255, .68);
+            --glass-2: rgba(255, 255, 255, .86);
+            --line: rgba(255, 255, 255, .72);
+            --item-line: rgba(27, 39, 64, .10);
+            --accent: #4f6bed;
+            --teal: #12a89a;
+            --soft: rgba(79, 107, 237, .12);
+            --shadow: 0 18px 52px rgba(28, 48, 92, .12);
+            --page-grad: linear-gradient(135deg, #eaf0ff 0%, #f5f9ff 42%, #eaf8f6 100%);
+            --aurora-1: radial-gradient(circle, #9db4ff, #c7d8ff 60%, transparent 72%);
+            --aurora-2: radial-gradient(circle, #8fe3d5, #c9f3ec 60%, transparent 72%);
+        }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0a1020;
+            --ink: #e9effc;
+            --muted: #97a9c9;
+            --glass: rgba(22, 31, 52, .72);
+            --glass-2: rgba(32, 44, 70, .88);
+            --line: rgba(255, 255, 255, .12);
+            --item-line: rgba(255, 255, 255, .10);
+            --accent: #8fa3ff;
+            --teal: #4fdac2;
+            --soft: rgba(143, 163, 255, .18);
+            --shadow: 0 18px 52px rgba(0, 0, 0, .38);
+            --page-grad: linear-gradient(135deg, #0a1226 0%, #101b31 44%, #0a2229 100%);
+            --aurora-1: radial-gradient(circle, #3c4a9c, #25316e 60%, transparent 72%);
+            --aurora-2: radial-gradient(circle, #1d7d7c, #124a55 60%, transparent 72%);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { min-height: 100%; background: var(--bg); }
+        body {
+            position: relative;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--page-grad);
+            color: var(--ink);
+            padding: 24px 18px 48px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .aurora { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+        .aurora span { position: absolute; display: block; border-radius: 50%; filter: blur(90px); opacity: .55; }
+        .aurora span:first-child { width: 520px; height: 520px; top: -160px; left: -120px; background: var(--aurora-1); }
+        .aurora span:last-child { width: 480px; height: 480px; bottom: -180px; right: -120px; background: var(--aurora-2); }
+        :root[data-theme="dark"] .aurora span { opacity: .42; }
+
+        .container { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; }
+        .brand {
+            display: inline-flex; align-items: center; gap: 9px;
+            color: var(--muted); font-size: 11.5px; font-weight: 750; letter-spacing: .15em;
+            text-transform: uppercase; margin-bottom: 18px;
+        }
+        .brand .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--teal));
+            box-shadow: 0 0 0 4px var(--soft);
+        }
+
+        .novel-header {
+            display: flex; align-items: center; gap: 28px;
+            padding: 28px; border-radius: 22px;
+            background: var(--glass); border: 1px solid var(--line);
+            box-shadow: var(--shadow);
+            -webkit-backdrop-filter: blur(20px) saturate(165%);
+            backdrop-filter: blur(20px) saturate(165%);
+        }
+        .novel-cover {
+            width: 148px; height: 204px; flex-shrink: 0;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--teal) 100%);
+            box-shadow: 0 18px 38px rgba(28, 48, 92, .22);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+            color: #fff; font-size: 42px; position: relative; overflow: hidden;
+        }
+        .novel-cover::after {
+            content: "AUDIOBOOK"; font-size: 10px; font-weight: 700;
+            letter-spacing: .22em; opacity: .82;
+        }
+        .novel-meta { min-width: 0; }
+        .novel-title { font-size: clamp(24px, 4vw, 30px); font-weight: 760; letter-spacing: -.025em; margin-bottom: 8px; }
+        .novel-author { font-size: 15px; color: var(--muted); margin-bottom: 14px; }
+        .novel-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tag {
+            padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 650;
+            background: var(--soft); color: var(--accent);
+            border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+        }
+
+        .player-section {
+            background: var(--glass); border: 1px solid var(--line); border-radius: 22px;
+            padding: 24px 26px; margin: 20px 0 28px;
+            box-shadow: var(--shadow);
+            -webkit-backdrop-filter: blur(20px) saturate(165%);
+            backdrop-filter: blur(20px) saturate(165%);
+        }
+        .now-playing {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+        }
+        .now-playing-label {
+            font-size: 11.5px; font-weight: 700; color: var(--accent);
+            text-transform: uppercase; letter-spacing: .14em; margin-bottom: 4px;
+        }
+        .now-playing-title { font-size: 19px; font-weight: 700; color: var(--ink); }
+        .player-controls { display: flex; gap: 8px; }
+        .ctrl-btn {
+            padding: 7px 13px; border-radius: 10px; font-size: 13px; font-weight: 650;
+            border: 1px solid var(--item-line); background: var(--soft); color: var(--ink);
+            cursor: pointer; transition: transform .15s, border-color .15s;
+        }
+        .ctrl-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+        audio { width: 100%; height: 46px; border-radius: 14px; outline: none; }
+
+        .section-title {
+            font-size: 18px; font-weight: 720; color: var(--ink);
+            margin-bottom: 14px; padding-left: 12px;
+            border-left: 3px solid var(--accent);
+        }
+        .chapter-list { display: flex; flex-direction: column; gap: 10px; }
+        .chapter-item {
+            display: flex; align-items: center; padding: 15px 18px; border-radius: 16px;
+            background: var(--glass); border: 1px solid var(--line);
+            box-shadow: 0 8px 24px rgba(28, 48, 92, .07);
+            -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+            cursor: pointer; transition: transform .2s ease, border-color .2s ease, background .2s ease;
+        }
+        .chapter-item:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); transform: translateX(4px); }
+        .chapter-item.active { background: var(--soft); border-color: var(--accent); }
+        .chapter-number {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: var(--soft); color: var(--accent);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700; margin-right: 15px; flex-shrink: 0;
+        }
+        .chapter-item.active .chapter-number { background: var(--accent); color: #fff; }
+        :root[data-theme="dark"] .chapter-item.active .chapter-number { color: #0d1424; }
+        .chapter-info { flex: 1; }
+        .chapter-name { font-size: 15.5px; font-weight: 600; color: var(--ink); }
+        .chapter-play-icon {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: var(--soft); display: flex; align-items: center; justify-content: center;
+            transition: transform .2s, background .2s; flex-shrink: 0;
+        }
+        .chapter-item:hover .chapter-play-icon { background: var(--accent); transform: scale(1.06); }
+        .chapter-play-icon svg { width: 17px; height: 17px; fill: var(--accent); }
+        .chapter-item:hover .chapter-play-icon svg { fill: #fff; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+        .playing-indicator {
+            display: none; width: 8px; height: 8px; border-radius: 50%;
+            background: var(--teal); margin-right: 10px; animation: pulse 1.1s infinite;
+        }
+        .chapter-item.active .playing-indicator { display: block; }
+
+        .footer { text-align: center; padding: 34px 12px 10px; color: var(--muted); font-size: 12.5px; }
+        .theme-toggle {
+            position: fixed; top: 16px; right: 16px; z-index: 20;
+            width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 12px;
+            background: var(--glass); color: var(--ink); box-shadow: var(--shadow);
+            -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+            font-size: 16px; cursor: pointer;
+        }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        @media (max-width: 600px) {
+            .novel-header { flex-direction: column; text-align: center; padding: 22px 18px; gap: 18px; }
+            .novel-tags { justify-content: center; }
+            .player-section { padding: 18px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *:before, *:after { transition: none !important; animation: none !important; }
+        }
+    </style>
+    <script>(function(){var d=document.documentElement,k='ui-theme',m=matchMedia('(prefers-color-scheme: dark)'),s=null;try{s=localStorage.getItem(k)}catch(e){}d.setAttribute('data-theme',s||(m.matches?'dark':'light'));document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('button');b.type='button';b.className='theme-toggle';b.setAttribute('aria-label','切换深浅色');function sync(){var dark=d.getAttribute('data-theme')==='dark';b.textContent=dark?'☀':'☾';b.title=dark?'切换浅色':'切换深色'}b.onclick=function(){var v=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',v);try{localStorage.setItem(k,v)}catch(e){}sync()};document.body.appendChild(b);sync();m.addEventListener('change',function(e){var saved=null;try{saved=localStorage.getItem(k)}catch(x){}if(!saved){d.setAttribute('data-theme',e.matches?'dark':'light');sync()}})})})();</script>
+</head>
+<body>
+    <div class="aurora" aria-hidden="true"><span></span><span></span></div>
+    <div class="container">
+        <div class="brand"><span class="dot"></span>LSOCEAN · AUDIO NOVEL</div>
+
+        <header class="novel-header">
+            <div class="novel-cover" aria-hidden="true">📖</div>
+            <div class="novel-meta">
+                <h1 class="novel-title">难以攻陷(?)的童年挚友</h1>
+                <p class="novel-author">作者：洛诗</p>
+                <div class="novel-tags">
+                    <span class="tag">轻小说</span>
+                    <span class="tag">有声书</span>
+                    <span class="tag">自动连播</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="player-section">
+            <div class="now-playing">
+                <div>
+                    <div class="now-playing-label">▶ 正在播放</div>
+                    <div class="now-playing-title" id="nowPlaying">请选择章节</div>
+                </div>
+                <div class="player-controls">
+                    <button type="button" class="ctrl-btn" id="prevBtn">上一章</button>
+                    <button type="button" class="ctrl-btn" id="nextBtn">下一章</button>
+                </div>
+            </div>
+            <audio id="audioPlayer" controls preload="metadata">
+                <source src="" type="audio/mpeg">
+                您的浏览器不支持音频播放
+            </audio>
+        </section>
+
+        <section class="chapter-section">
+            <h2 class="section-title">章节目录</h2>
+            <div class="chapter-list" id="chapterList"></div>
+        </section>
+
+        <footer class="footer">© 2026 墨白 · LsOcean Audio Novel</footer>
+    </div>
+
+    <script>
+        const chapters = [
+            { title: "序章", src: "audio/0.mp3" },
+            { title: "第一章", src: "audio/1.mp3" },
+            { title: "第二章", src: "audio/2.mp3" },
+            { title: "第三章", src: "audio/3.mp3" },
+            { title: "第四章", src: "audio/4.mp3" }
+        ];
+
+        const audioPlayer = document.getElementById('audioPlayer');
+        const nowPlaying = document.getElementById('nowPlaying');
+        const chapterList = document.getElementById('chapterList');
+        let currentIndex = -1;
+
+        function renderChapters() {
+            chapterList.innerHTML = chapters.map((ch, i) => `
+                <div class="chapter-item" data-index="${i}" onclick="playChapter(${i})">
+                    <div class="playing-indicator"></div>
+                    <div class="chapter-number">${i + 1}</div>
+                    <div class="chapter-info">
+                        <div class="chapter-name">${ch.title}</div>
+                    </div>
+                    <div class="chapter-play-icon">
+                        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function playChapter(index) {
+            const ch = chapters[index];
+            if (!ch) return;
+            currentIndex = index;
+            audioPlayer.querySelector('source').src = ch.src;
+            audioPlayer.load();
+            audioPlayer.play().catch(() => {});
+            nowPlaying.textContent = ch.title;
+            document.querySelectorAll('.chapter-item').forEach(item => item.classList.remove('active'));
+            document.querySelector(`.chapter-item[data-index="${index}"]`)?.classList.add('active');
+        }
+
+        document.getElementById('prevBtn').onclick = () => {
+            if (currentIndex > 0) playChapter(currentIndex - 1);
+            else if (chapters.length) playChapter(0);
+        };
+        document.getElementById('nextBtn').onclick = () => {
+            if (currentIndex >= 0 && currentIndex + 1 < chapters.length) playChapter(currentIndex + 1);
+            else if (chapters.length) playChapter(0);
+        };
+        audioPlayer.addEventListener('ended', () => {
+            if (currentIndex >= 0 && currentIndex + 1 < chapters.length) {
+                playChapter(currentIndex + 1);
+            } else {
+                document.querySelectorAll('.chapter-item').forEach(item => item.classList.remove('active'));
+                nowPlaying.textContent = '已全部播放完毕';
+            }
+        });
+
+        renderChapters();
+    </script>
+</body>
+</html>

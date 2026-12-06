@@ -1,0 +1,20 @@
+name = "oleander-chat-x"
+main = "src/index.js"
+compatibility_date = "2026-12-06"
+
+[vars]
+PUBLIC_ORIGIN = "https://oleander-chat-x.lsocean.us.ci"
+ACCOUNT_PUBLIC_ORIGIN = "https://account.lsocean.us.ci"
+ACCOUNT_OAUTH_CLIENT_ID = "714a676f55db4030b1fb940b5269534b"
+
+[durable_objects]
+bindings = [{ name = "DO", class_name = "Hub" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+[[services]]
+binding = "ACCOUNT"
+service = "account"
+environment = "production"

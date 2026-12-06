@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "audio-novel",        // 你的项目名，改成自己的
+  "compatibility_date": "2026-12-06",
+  "assets": {
+    "directory": "./public"        // 静态资源目录
+  }
+}

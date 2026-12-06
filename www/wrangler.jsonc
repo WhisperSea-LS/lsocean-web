@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "lsocean-www",
+  "main": "./worker.js",
+  "compatibility_date": "2026-12-06",
+  "routes": [
+    {
+      "pattern": "lsocean.us.ci",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.lsocean.us.ci",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}
