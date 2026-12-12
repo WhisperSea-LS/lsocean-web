@@ -9,7 +9,7 @@
 | [`account/`](account/) | **账号通行证**：网页注册、登录、资料管理、OAuth 2.0 授权服务器 | Worker + Durable Object `Hub`（SQLite） | `https://account.lsocean.us.ci` |
 | [`development/`](development/) | **OAuth 应用管理控制台**：用户登录后创建、修改、禁用/删除自己的 OAuth 客户端 | Worker + Durable Object `OAuthRegistry`（SQLite） | `https://development.lsocean.us.ci` |
 | [`homework/`](homework/) | **作业提交系统**：学生绑定班级/姓名/学号后提交作业，支持小组、截止时间、补交凭证与多种对象存储 | Worker + KV `GROUP_KV` + Durable Object `GroupDO` | `https://homework.lsocean.us.ci` |
-| [`oleander-chat-x/`](oleander-chat-x/) | **OleanderChatX Worker**：兼容旧聊天协议，账号注册与登录复用 Account | Worker + Durable Object `Hub`（SQLite） | 自行配置 |
+| [`oleander-chat-x/`](oleander-chat-x/) | **OleanderChatX Worker**：兼容旧聊天协议；Account 主账号下单独开通聊天功能 | Worker + Durable Object `Hub`（SQLite） | 自行配置 |
 | [`audio-novel/`](audio-novel/) | 静态有声书页面与 MP3 章节 | Cloudflare Workers Static Assets | `https://audio.novel.lsocean.us.ci` |
 | [`www/`](www/) | LsOcean 品牌首页：根域名永久跳转，www 提供首页 | Worker + Workers Static Assets | `https://www.lsocean.us.ci`（`https://lsocean.us.ci` 跳转至此） |
 
@@ -19,7 +19,7 @@
 - **development** 是普通用户登记 OAuth 应用的地方；它通过 Service Binding `ACCOUNT` 调用 account 的 `/internal/session` 校验会话。
 - **account** 反过来通过 Service Binding `DEVELOPMENT` 查询普通用户 OAuth 客户端的配置（回调地址、scope、启用状态），查询请求使用共享密钥 `INTERNAL_API_SECRET` 做 HMAC-SHA256 签名。
 - **homework** 作为 OAuth 客户端接入 account：后台配置 Issuer URL 与 Client ID，学生在浏览器完成授权后，Worker 在服务端兑换 token 并读取 `profile`。
-- **oleander-chat-x** 通过 Account Service Binding 使用相同的账号注册与 Ed25519 challenge-response；账号公开资料由 Account 按独立 HMAC Secret 提供，聊天状态保存在自己的 Durable Object。
+- **oleander-chat-x** 通过 Account Service Binding 使用现有的 Ed25519 challenge-response 校验主账号；用户明确开通后，聊天资料与聊天状态单独保存在它自己的 Durable Object。停用聊天功能不会注销 Account 主账号。
 
 ## 整体架构
 
@@ -252,8 +252,6 @@ npx wrangler deploy
 | account | `ADMIN_PASSWORD` | ≥ 12 字符；`/admin` 登录密码 |
 | account | `INTERNAL_API_SECRET` | ≥ 32 字符随机串；与 development 相同 |
 | development | `INTERNAL_API_SECRET` | 同上，两边必须逐字节一致 |
-| account | `OLEANDER_INTERNAL_API_SECRET` | ≥ 32 字符随机串；与 oleander-chat-x 相同 |
-| oleander-chat-x | `OLEANDER_INTERNAL_API_SECRET` | 同上，两边必须逐字节一致 |
 | homework | `ADMIN_PASS` | `/admin` Basic Auth 密码 |
 | homework | `UPLOAD_SECRET` | 独立高熵随机值（缺省回退 `ADMIN_PASS`） |
 
@@ -308,7 +306,6 @@ cd oleander-chat-x && npx wrangler dev
   # account/.dev.vars
   ADMIN_PASSWORD=local-admin-password-123
   INTERNAL_API_SECRET=local-shared-internal-secret-at-least-32-bytes
-  OLEANDER_INTERNAL_API_SECRET=local-oleander-secret-at-least-32-bytes
 
   # development/.dev.vars
   INTERNAL_API_SECRET=local-shared-internal-secret-at-least-32-bytes
@@ -316,9 +313,6 @@ cd oleander-chat-x && npx wrangler dev
   # homework/.dev.vars
   ADMIN_PASS=local-admin-pass
   UPLOAD_SECRET=local-upload-secret
-
-  # oleander-chat-x/.dev.vars
-  OLEANDER_INTERNAL_API_SECRET=local-oleander-secret-at-least-32-bytes
   ```
 
 - 本地测试 OAuth 时，需要在 Account 管理页另外登记 Wrangler 的本地回调地址（带端口，如 `http://localhost:8787/oauth/callback` / `http://localhost:8788/auth/callback`），并在作业系统后台配置同一个 Issuer 与 Client ID。

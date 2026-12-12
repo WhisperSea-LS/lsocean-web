@@ -11,7 +11,6 @@
 - 普通用户 OAuth 应用由独立的 Development Worker 管理；账号后台另行登记平台级客户端（例如 Development 控制台本身）。通行证通过 HMAC-SHA256 查询普通用户应用，并在授权、换码、刷新和 userinfo 时检查其状态。
 - `profile` scope 由客户端注册配置决定；`vault` 只有 development 部署显式开放并给客户端授权后才可申请。
 - 账号数据保存在 Durable Object SQLite 存储中，不依赖 KV。
-- OleanderChatX 通过独立 HMAC Secret 调用账号查询、保险库更新和删除接口，复用相同的 UID、Ed25519 公钥与 vault。
 
 > 此服务实现 OAuth 2.0，不签发 OIDC `id_token`，也不支持 `openid` scope。若应用要求完整 OpenID Connect，请勿把本服务当作 OIDC Provider。
 
@@ -22,11 +21,10 @@
 ```sh
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler secret put INTERNAL_API_SECRET
-npx wrangler secret put OLEANDER_INTERNAL_API_SECRET
 npx wrangler deploy
 ```
 
-`ADMIN_PASSWORD` 至少 12 个字符。`INTERNAL_API_SECRET` 必须是至少 32 字符的随机共享密钥，并与 Development Worker 的 Secret 完全相同。`OLEANDER_INTERNAL_API_SECRET` 使用另一条至少 32 字符的高熵密钥，必须与 `oleander-chat-x` Worker 的同名 Secret 一致，不要与 `INTERNAL_API_SECRET` 复用。`wrangler.toml` 中的 `DEVELOPMENT` Service Binding 指向 `lsocean-development`；若实际 Worker 服务名不同，需同步修改该绑定。部署后访问：
+`ADMIN_PASSWORD` 至少 12 个字符。`INTERNAL_API_SECRET` 必须是至少 32 字符的随机共享密钥，并与 Development Worker 的 Secret 完全相同。`wrangler.toml` 中的 `DEVELOPMENT` Service Binding 指向 `lsocean-development`；若实际 Worker 服务名不同，需同步修改该绑定。部署后访问：
 
 - `/` 或 `/account`：账号登录和管理
 - `/register`：注册
@@ -173,18 +171,10 @@ GET /.well-known/oauth-authorization-server
 | `POST` | `/oauth/token` | 使用授权码换 token 或轮换 refresh token |
 | `GET` | `/oauth/userinfo` | 按已授权 scope 读取资料，可含 vault 密文 |
 | `GET` | `/internal/session` | 验证 Bearer access token 并返回 UID，供 Development Service Binding 调用 |
-| `POST` | `/internal/oleander/v1/register` | OleanderChatX 通过 Account 创建账号 |
-| `POST` | `/internal/oleander/v1/challenge` | OleanderChatX 为兼容客户端创建账号登录挑战 |
-| `GET` | `/internal/oleander/v1/accounts/name/{account}` | OleanderChatX 查询账号公开身份资料 |
-| `GET` | `/internal/oleander/v1/accounts/id/{uid}` | OleanderChatX 按 UID 查询账号公开身份资料 |
-| `POST` | `/internal/oleander/v1/accounts/id/{uid}/profile` | OleanderChatX 更新账号昵称和简介 |
-| `POST` | `/internal/oleander/v1/accounts/id/{uid}/vault` | OleanderChatX 更新已登录账号的加密 vault |
-| `DELETE` | `/internal/oleander/v1/accounts/id/{uid}` | OleanderChatX 删除账号及其 OAuth token |
 | `GET` | `/.well-known/oauth-authorization-server` | OAuth 服务发现元数据 |
 
 Token 请求使用 `application/x-www-form-urlencoded`。当前支持授权码和 refresh token grant，强制 PKCE `S256`；不支持 client secret、token introspection 或 OIDC ID token。`/internal/session` 接受 `Authorization: Bearer <access_token>`，仅对有效且未过期的 token 返回 `{"uid":"..."}`，无效时返回 `401`，响应不缓存。
 
-OleanderChatX 内部接口使用独立的 `OLEANDER_INTERNAL_API_SECRET`，请求头为 `X-Oleander-Timestamp` 和小写十六进制 `X-Oleander-Signature`，时钟偏差最多 30 秒。GET/DELETE 签名消息为 `METHOD\\nPATH\\nTIMESTAMP`；POST 末尾再附加 `\\nSHA256_HEX(raw_body)`。聊天注册和 challenge 由 Account 内部接口创建；Ed25519 proof 最终仍交给 Account 的账号验证逻辑，因此相同账号名、口令、UID 和密钥可直接用于聊天客户端。账号查询接口只返回公开身份字段；vault 只通过账号 challenge 流程下发。
 
 ## 管理设置
 

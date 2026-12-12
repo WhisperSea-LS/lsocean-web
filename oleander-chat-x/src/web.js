@@ -45,42 +45,39 @@ async function buildRegistration(pin, lib) {
 `;
 
 const CSS = `
-:root{color-scheme:light;--bg:#eef3fb;--card:rgba(255,255,255,.68);--input-bg:rgba(255,255,255,.82);--fg:#1b2740;--mute:#687892;--line:rgba(255,255,255,.72);--input-line:rgba(27,39,64,.14);--pri:#4f6bed;--teal:#12a89a;--pri-soft:rgba(79,107,237,.12);--on:#fff;--bad:#dc5a68;--bad-soft:rgba(220,90,104,.11);--ok:#159a68;--ok-soft:rgba(21,154,104,.12);--shadow:0 18px 52px rgba(28,48,92,.12);--page-grad:linear-gradient(135deg,#eaf0ff 0%,#f5f9ff 42%,#eaf8f6 100%);--aurora-1:radial-gradient(circle,#9db4ff,#c7d8ff 60%,transparent 72%);--aurora-2:radial-gradient(circle,#8fe3d5,#c9f3ec 60%,transparent 72%)}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0a1020;--card:rgba(22,31,52,.72);--input-bg:rgba(255,255,255,.06);--fg:#e9effc;--mute:#97a9c9;--line:rgba(255,255,255,.12);--input-line:rgba(255,255,255,.14);--pri:#8fa3ff;--teal:#4fdac2;--pri-soft:rgba(143,163,255,.18);--on:#0d1424;--bad:#f07c8a;--bad-soft:rgba(240,124,138,.14);--ok:#3fc48d;--ok-soft:rgba(63,196,141,.14);--shadow:0 18px 52px rgba(0,0,0,.38);--page-grad:linear-gradient(135deg,#0a1226 0%,#101b31 44%,#0a2229 100%);--aurora-1:radial-gradient(circle,#3c4a9c,#25316e 60%,transparent 72%);--aurora-2:radial-gradient(circle,#1d7d7c,#124a55 60%,transparent 72%)}
-*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{position:relative;min-height:100vh;margin:0;overflow-x:hidden;background:var(--page-grad);color:var(--fg);font:15px/1.65 system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-.aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.aurora span{position:absolute;display:block;border-radius:50%;filter:blur(90px);opacity:.55}
-.aurora span:first-child{width:520px;height:520px;top:-160px;left:-120px;background:var(--aurora-1)}
-.aurora span:last-child{width:480px;height:480px;bottom:-180px;right:-120px;background:var(--aurora-2)}
-:root[data-theme="dark"] .aurora span{opacity:.42}
-main{position:relative;z-index:1;width:min(100%,520px);margin:0 auto;padding:clamp(34px,8vh,76px) 20px 44px}
-.brand{display:inline-flex;align-items:center;gap:9px;margin:0 0 18px;color:var(--mute);font-size:11.5px;font-weight:750;letter-spacing:.15em;text-transform:uppercase}
-.brand .dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--teal));box-shadow:0 0 0 4px var(--pri-soft)}
-h1{font-size:clamp(26px,5vw,32px);line-height:1.2;letter-spacing:-.035em;margin:0 0 8px;font-weight:760}h2{font-size:17px;margin:26px 0 10px}
+:root{color-scheme:light;--bg:#f4faf9;--card:#ecf3f2;--surface-high:#dfe8e7;--input-bg:#ffffff;--fg:#161d1e;--mute:#445355;--line:#c4d2d1;--input-line:#708082;--pri:#006a61;--pri-soft:#cde8e4;--on:#ffffff;--on-soft:#00201d;--bad:#ba1a1a;--bad-soft:#ffdad6;--ok:#006a61;--ok-soft:#9cf2e6;--spring:cubic-bezier(.2,.9,.25,1);--std:cubic-bezier(.2,0,0,1)}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1415;--card:#161d1e;--surface-high:#252d2f;--input-bg:#1b2324;--fg:#dee4e4;--mute:#9eb0b3;--line:#374547;--input-line:#6c7d80;--pri:#72dbd0;--pri-soft:#2c4340;--on:#003732;--on-soft:#b0f2ea;--bad:#ffb4ab;--bad-soft:#93000a;--ok:#72dbd0;--ok-soft:#144f49}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{position:relative;min-height:100vh;margin:0;overflow-x:hidden;background:var(--bg);color:var(--fg);font:15px/1.65 "HarmonyOS Sans SC","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.aurora{display:none}
+main{position:relative;z-index:1;width:min(100%,540px);margin:0 auto;padding:clamp(34px,8vh,72px) 20px 44px}
+.brand{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;padding:6px 14px 6px 10px;border-radius:9999px;background:var(--card);color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:var(--pri)}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.18;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}h2{font-size:17px;margin:26px 0 10px;font-weight:700}
 p.sub{color:var(--mute);margin:0 0 22px;font-size:14.5px}
-.card{background:var(--card);-webkit-backdrop-filter:blur(20px) saturate(165%);backdrop-filter:blur(20px) saturate(165%);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,30px);box-shadow:var(--shadow)}
-label{display:block;font-size:13px;font-weight:650;color:var(--fg);margin:15px 0 6px}
-input[type=text],input[type=password],input[type=number]{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--input-line);border-radius:12px;background:var(--input-bg);color:var(--fg);font:inherit;transition:border-color .18s,box-shadow .18s}
-input:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-soft)}
+.card{background:var(--card);border-radius:28px;padding:clamp(24px,5vw,32px)}
+label{display:block;font-size:13px;font-weight:600;color:var(--fg);margin:15px 0 6px}
+input[type=text],input[type=password],input[type=number]{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--input-line);border-radius:14px;background:var(--input-bg);color:var(--fg);font:inherit;transition:border-color .16s var(--std),box-shadow .16s var(--std)}
+input:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
 .row{display:flex;gap:12px;align-items:center}.row>*{flex:1;min-width:0}
 .chk{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;font-size:13.5px;color:var(--mute);cursor:pointer}.chk input{width:17px;height:17px;margin-top:3px;accent-color:var(--pri)}
-button{min-height:46px;margin-top:18px;width:100%;padding:12px 16px;border:1px solid transparent;border-radius:12px;background:linear-gradient(135deg,var(--pri),var(--teal));color:var(--on);font:inherit;font-weight:700;cursor:pointer;box-shadow:0 8px 20px var(--pri-soft);transition:transform .16s,filter .16s}
-button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.04)}
-button.ghost{background:transparent;color:var(--fg);border-color:var(--input-line);box-shadow:none;font-weight:600}
-button.ghost:hover:not(:disabled){background:var(--pri-soft);border-color:var(--pri)}
+button{min-height:48px;margin-top:18px;width:100%;padding:12px 20px;border:0;border-radius:9999px;background:var(--pri);color:var(--on);font:inherit;font-weight:650;cursor:pointer;transition:transform .18s var(--spring),border-radius .18s var(--spring),filter .16s var(--std)}
+button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+button:active:not(:disabled){transform:translateY(0);border-radius:16px}
+button.ghost{background:var(--surface-high);color:var(--fg);font-weight:600}
+button.ghost:hover:not(:disabled){background:var(--pri-soft);color:var(--on-soft);filter:none}
 button:disabled{opacity:.55;cursor:wait;transform:none}
-.msg{margin-top:14px;font-size:13.5px;min-height:1.4em;border-radius:11px}.msg:not(:empty){padding:10px 13px;background:var(--pri-soft);border:1px solid color-mix(in srgb,var(--pri) 20%,transparent)}.bad:not(:empty){color:var(--bad);background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 26%,transparent)}.ok:not(:empty){color:var(--ok);background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 26%,transparent)}
-.sw{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--input-line)}
+.msg{margin-top:14px;font-size:13.5px;min-height:1.4em;border-radius:14px}.msg:not(:empty){padding:11px 14px;background:var(--pri-soft);color:var(--on-soft)}.bad:not(:empty){color:var(--bad);background:var(--bad-soft)}.ok:not(:empty){color:var(--on-soft);background:var(--ok-soft)}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
 .sw small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
 .sw input{width:19px;height:19px;flex:none;accent-color:var(--pri);cursor:pointer}
-code{background:var(--pri-soft);color:var(--pri);border:1px solid color-mix(in srgb,var(--pri) 18%,transparent);border-radius:7px;padding:2px 7px;font-size:.88em;word-break:break-all}
-.profile-box{padding:14px 16px;border-radius:14px;background:var(--pri-soft);border:1px solid color-mix(in srgb,var(--pri) 16%,transparent);margin-bottom:6px}
+code{background:var(--pri-soft);color:var(--on-soft);border-radius:8px;padding:2px 8px;font-size:.88em;word-break:break-all}
+.profile-box{padding:14px 16px;border-radius:16px;background:var(--surface-high);margin-bottom:6px}
 .profile-box p{margin:6px 0}
 footer{margin-top:22px;text-align:center;font-size:12.5px;color:var(--mute)}footer a{color:var(--pri);text-decoration:none;font-weight:650}footer a:hover{text-decoration:underline}
-.theme-toggle{position:fixed;top:16px;right:16px;z-index:20;width:40px;height:40px;min-height:40px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);cursor:pointer;font-size:16px}
+.theme-toggle{position:fixed;top:16px;right:16px;z-index:20;width:42px;height:42px;min-height:42px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:9999px;background:var(--surface-high);color:var(--fg);cursor:pointer;font-size:16px}
 .theme-toggle:hover{transform:translateY(-1px)}
 :focus-visible{outline:2px solid var(--pri);outline-offset:3px}
-@media(max-width:560px){main{padding:30px 16px 32px}.card{border-radius:19px;padding:20px 18px}.row{flex-direction:column;align-items:stretch}}
+@media(max-width:560px){main{padding:28px 16px 32px}.card{border-radius:24px;padding:20px 18px}.row{flex-direction:column;align-items:stretch}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
 `;
 
@@ -112,7 +109,7 @@ export function registerPage() {
     <p class="sub">现在打开 OleanderChatX 客户端，选择「登录」，填入服务器地址、这个账号和刚才的口令。</p>
   </div>
 </div>
-<footer>私钥在你的浏览器里生成并加密，明文口令和私钥不会发送到服务器。</footer>
+<footer>私钥在你的浏览器里生成并加密，明文口令和私钥不会发送到服务器。<br>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>
 <script type="module">
 import { argon2id } from "${LIBS.hashWasm}";
 import { chacha20poly1305 } from "${LIBS.chacha}";
@@ -167,7 +164,7 @@ export function accountPage() {
       <input id="confirm" type="text" autocomplete="off" required><button type="submit">永久删除账号</button></form>
     <button id="logout" class="ghost" type="button">退出登录</button>
   </section><div id="msg" class="msg" role="status"></div>
-</div><footer><a href="/register">注册新账号</a></footer>
+</div><footer><a href="/register">注册新账号</a><br>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>
 <script type="module">
 import { argon2id } from "${LIBS.hashWasm}";
 import { chacha20poly1305 } from "${LIBS.chacha}";
@@ -227,21 +224,53 @@ showAccount().catch(err => say(err.message, "bad"));
 </script>`);
 }
 
+export function portalAuthorizePage(acc, nonce) {
+    const safeAcc = String(acc || "").replace(/[&<>"']/g, "");
+    return shell("开通 OleanderChatX", `
+<h1>开通 OleanderChatX</h1>
+<p class="sub">将为 Account 账号 <code>${safeAcc}</code> 开通独立的聊天资料与好友/消息功能。此操作不会创建、修改或删除 Account 主账号。</p>
+<div class="card">
+  <form method="post" action="/oauth/consent">
+    <input type="hidden" name="nonce" value="${nonce}">
+    <button type="submit" name="decision" value="approve">开通功能</button>
+    <button type="submit" name="decision" value="deny" class="ghost">取消</button>
+  </form>
+</div>
+<footer><a href="/portal">返回功能管理</a><br>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>`);
+}
+
+export function portalErrorPage(title, msg) {
+    const safeTitle = String(title || "操作失败").replace(/[&<>"']/g, "");
+    const safeMsg = String(msg || "请返回重试。").replace(/[&<>"']/g, "");
+    return shell(`${safeTitle} · OleanderChatX`, `
+<h1>${safeTitle}</h1>
+<p class="sub">OleanderChatX 网页门户</p>
+<div class="card">
+  <div class="msg bad">${safeMsg}</div>
+  <a href="/portal" style="display:block;text-decoration:none"><button type="button">返回功能管理</button></a>
+</div>
+<footer>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>`);
+}
+
 export function portalPage() {
-    return shell("OleanderChatX · Account", `
-<h1>OleanderChatX</h1><p class="sub">当前账号通行证登录入口。桌面客户端仍使用兼容的 OleanderChatX 密钥协议。</p>
-<div class="card"><p id="status" class="msg">正在检查登录状态…</p><section id="profile" hidden><div class="profile-box"><p>账号：<code id="account"></code></p><p>昵称：<span id="name"></span></p><p>UID：<code id="uid"></code></p></div><button id="logout" class="ghost" type="button">退出登录</button></section><a id="login" href="/login" style="text-decoration:none"><button type="button">使用 Account 登录</button></a></div>
-<footer><a href="/register">账号注册</a></footer>
+    return shell("OleanderChatX 功能管理", `
+<h1>OleanderChatX</h1><p class="sub">使用 Account 主账号登录后，可单独开通或停用聊天功能。</p>
+<div class="card"><p id="status" class="msg">正在检查登录状态…</p><section id="signedOut" hidden><a href="/login">使用 Account 登录</a></section><section id="signedIn" hidden><p>Account 账号：<code id="account"></code></p><p>UID：<code id="uid"></code></p><p>OleanderChatX：<strong id="serviceState"></strong></p><button id="activate" type="button" hidden>开通 OleanderChatX</button><section id="profile" hidden><form id="profileForm"><label for="nick">聊天昵称</label><input id="nick" maxlength="32"><label for="bio">聊天简介</label><input id="bio" maxlength="200"><button type="submit">保存聊天资料</button></form><button id="deactivate" class="ghost" type="button">删除 OleanderChatX 功能</button></section><button id="logout" class="ghost" type="button">退出网页登录</button></section></div>
+<footer><a href="/register">Account 账号注册</a><br>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>
 <script>
-const $=id=>document.getElementById(id);
-fetch('/portal/api/me',{credentials:'same-origin'}).then(async r=>{if(!r.ok)throw 0;return r.json()}).then(p=>{$('status').hidden=true;$('login').hidden=true;$('profile').hidden=false;$('account').textContent=p.preferred_username||'';$('name').textContent=p.name||'';$('uid').textContent=p.sub||''}).catch(()=>{$('status').textContent='尚未登录当前 Account 账号。'});
-$('logout').addEventListener('click',async()=>{await fetch('/portal/api/logout',{method:'POST',headers:{'content-type':'application/json','x-requested-with':'ocx-portal'},body:'{}'});location.reload()});
+const $=id=>document.getElementById(id),say=t=>{$('status').textContent=t};
+let currentUid='';
+async function load(){try{const r=await fetch('/portal/api/me',{credentials:'same-origin'});if(r.status===401){$('signedOut').hidden=false;$('signedIn').hidden=true;say('请使用 Account 登录。');return}const p=await r.json();currentUid=p.uid;$('signedOut').hidden=true;$('signedIn').hidden=false;$('account').textContent=p.acc;$('uid').textContent=p.uid;$('serviceState').textContent=p.service_enabled?'已开通':'未开通';$('activate').hidden=p.service_enabled;$('activate').onclick=()=>location.href='/login?activate=1';$('profile').hidden=!p.service_enabled;if(p.service_enabled){$('nick').value=p.nick||'';$('bio').value=p.bio||''}say('Account 主账号与 OleanderChatX 功能分别管理。')}catch{say('暂时无法读取登录状态。')}}
+
+$('deactivate').onclick=async()=>{if(!confirm('将删除 OleanderChatX 的聊天资料、联系人、好友关系、离线消息和会话。Account 主账号不会被删除。继续？'))return;const r=await fetch('/portal/api/deactivate',{method:'POST',headers:{'content-type':'application/json','x-requested-with':'ocx-portal'},body:JSON.stringify({confirm:currentUid})});if(!r.ok)return say('删除功能失败，请重试。');await load()};
+$('profileForm').onsubmit=async e=>{e.preventDefault();const r=await fetch('/portal/api/profile',{method:'POST',headers:{'content-type':'application/json','x-requested-with':'ocx-portal'},body:JSON.stringify({nick:$('nick').value,bio:$('bio').value})});say(r.ok?'聊天资料已保存。':'保存失败，请重试。')};
+$('logout').onclick=async()=>{await fetch('/portal/api/logout',{method:'POST',headers:{'content-type':'application/json','x-requested-with':'ocx-portal'},body:'{}'});location.reload()};load();
 </script>`);
 }
 
 export function adminPage() {
     return shell("管理 · OleanderChatX", `
-<h1>服务器管理</h1><p class="sub">登录与注册开关、限速设置。</p>
+<h1>服务器管理</h1><p class="sub">客户端访问与登录限速。</p>
 <div class="card">
   <form id="login" hidden>
     <label for="pw">管理员密码</label>
@@ -251,23 +280,18 @@ export function adminPage() {
   <div id="off" class="msg bad" hidden>管理页未启用：请先用 <code>wrangler secret put ADMIN_PASSWORD</code> 设置管理员密码（至少 12 个字符）。</div>
   <form id="cfg" hidden>
     <div class="sw"><span>允许客户端登录<small>关闭后，客户端聊天连接和注册均不可用；已有客户端连接立即断开。网页账号页仍可登录管理账号，但当前不提供网页聊天</small></span><input id="allow_client_login" type="checkbox"></div>
-    <div class="sw"><span>允许在客户端注册<small>关闭后，客户端点「注册」会直接打开网页注册页</small></span><input id="allow_client_register" type="checkbox"></div>
-    <div class="sw"><span>允许在网页注册<small>两个注册开关都关闭 = 完全停止注册</small></span><input id="allow_web_register" type="checkbox"></div>
     <h2>登录尝试限速（按来源 IP）</h2>
     <div class="row"><div><label for="login_max">最多尝试次数</label><input id="login_max" type="number" min="1" max="1000"></div>
     <div><label for="login_window">时间窗口（秒）</label><input id="login_window" type="number" min="10" max="86400"></div></div>
-    <h2>注册限速（按来源 IP）</h2>
-    <div class="row"><div><label for="register_max">最多注册次数</label><input id="register_max" type="number" min="1" max="1000"></div>
-    <div><label for="register_window">时间窗口（秒）</label><input id="register_window" type="number" min="10" max="86400"></div></div>
     <button type="submit">保存</button>
     <button type="button" class="ghost" id="out">退出管理</button>
   </form>
   <div id="msg" class="msg" role="status"></div>
 </div>
-<footer><a href="/register">返回注册页</a></footer>
+<footer><a href="/register">返回注册页</a><br>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>
 <script>
 const $ = (id) => document.getElementById(id);
-const NUM = ["login_max", "login_window", "register_max", "register_window"], BOOL = ["allow_client_login", "allow_client_register", "allow_web_register"];
+const NUM = ["login_max", "login_window"], BOOL = ["allow_client_login"];
 const say = (t, cls = "") => { $("msg").textContent = t; $("msg").className = "msg " + cls; };
 const api = (path, body) => fetch(path, body === undefined ? {} : { method: "POST",
   headers: { "content-type": "application/json", "x-requested-with": "ocx" }, body: JSON.stringify(body) });

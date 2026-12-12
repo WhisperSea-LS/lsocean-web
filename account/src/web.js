@@ -45,37 +45,33 @@ async function buildRegistration(pin, lib) {
 `;
 
 export const CSS = `
-:root{color-scheme:light;--bg:#eef3fb;--surface:rgba(255,255,255,.68);--surface-solid:rgba(255,255,255,.82);--fg:#1b2740;--mute:#687892;--line:rgba(255,255,255,.72);--input-line:rgba(27,39,64,.14);--pri:#4f6bed;--pri-dark:#435fd8;--pri-soft:rgba(79,107,237,.12);--teal:#12a89a;--teal-soft:rgba(18,168,154,.13);--on:#fff;--bad:#dc5a68;--bad-soft:rgba(220,90,104,.11);--ok:#159a68;--ok-soft:rgba(21,154,104,.12);--shadow:0 18px 52px rgba(28,48,92,.12);--aurora-1:radial-gradient(circle,#9db4ff,#c7d8ff 60%,transparent 72%);--aurora-2:radial-gradient(circle,#8fe3d5,#c9f3ec 60%,transparent 72%);--page-grad:linear-gradient(135deg,#eaf0ff 0%,#f5f9ff 42%,#eaf8f6 100%)}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0a1020;--surface:rgba(22,31,52,.72);--surface-solid:rgba(255,255,255,.06);--fg:#e9effc;--mute:#97a9c9;--line:rgba(255,255,255,.12);--input-line:rgba(255,255,255,.14);--pri:#8fa3ff;--pri-dark:#7188f0;--pri-soft:rgba(143,163,255,.18);--teal:#4fdac2;--teal-soft:rgba(79,218,194,.16);--on:#0d1424;--bad:#f07c8a;--bad-soft:rgba(240,124,138,.14);--ok:#3fc48d;--ok-soft:rgba(63,196,141,.14);--shadow:0 18px 52px rgba(0,0,0,.38);--aurora-1:radial-gradient(circle,#3c4a9c,#25316e 60%,transparent 72%);--aurora-2:radial-gradient(circle,#1d7d7c,#124a55 60%,transparent 72%);--page-grad:linear-gradient(135deg,#0a1226 0%,#101b31 44%,#0a2229 100%)}
-*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{position:relative;min-height:100vh;margin:0;overflow-x:hidden;background:var(--page-grad);color:var(--fg);font:15px/1.65 system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-.aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.aurora span{position:absolute;display:block;border-radius:50%;filter:blur(90px);opacity:.55}
-.aurora span:first-child{width:520px;height:520px;top:-160px;left:-120px;background:var(--aurora-1)}
-.aurora span:last-child{width:480px;height:480px;bottom:-180px;right:-120px;background:var(--aurora-2)}
-:root[data-theme="dark"] .aurora span{opacity:.42}
-main{position:relative;z-index:1;width:min(100%,520px);margin:0 auto;padding:clamp(34px,8vh,76px) 20px 44px}main:has(#cfg){width:min(100%,860px)}
-.brand{display:inline-flex;align-items:center;gap:9px;margin:0 0 18px;color:var(--mute);font-size:11.5px;font-weight:750;letter-spacing:.15em;text-transform:uppercase}
-.brand .dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--teal));box-shadow:0 0 0 4px var(--pri-soft)}
-h1{font-size:clamp(28px,5vw,34px);line-height:1.2;letter-spacing:-.035em;margin:0 0 8px;font-weight:760}h2{font-size:17px;line-height:1.35;letter-spacing:-.02em;margin:28px 0 10px}
+:root{color-scheme:light;--bg:#f4faf9;--surface:#ecf3f2;--surface-high:#dfe8e7;--surface-solid:#ffffff;--fg:#161d1e;--mute:#445355;--line:#c4d2d1;--input-line:#708082;--pri:#006a61;--pri-dark:#005049;--pri-soft:#cde8e4;--teal:#006a61;--teal-soft:#9cf2e6;--on:#ffffff;--on-pri-soft:#00201d;--bad:#ba1a1a;--bad-soft:#ffdad6;--ok:#006a61;--ok-soft:#9cf2e6;--spring:cubic-bezier(.2,.9,.25,1);--std:cubic-bezier(.2,0,0,1)}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1415;--surface:#161d1e;--surface-high:#252d2f;--surface-solid:#1b2324;--fg:#dee4e4;--mute:#9eb0b3;--line:#374547;--input-line:#6c7d80;--pri:#72dbd0;--pri-dark:#54bfb4;--pri-soft:#2c4340;--teal:#72dbd0;--teal-soft:#144f49;--on:#003732;--on-pri-soft:#b0f2ea;--bad:#ffb4ab;--bad-soft:#93000a;--ok:#72dbd0;--ok-soft:#144f49}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{position:relative;min-height:100vh;margin:0;overflow-x:hidden;background:var(--bg);color:var(--fg);font:15px/1.65 "HarmonyOS Sans SC","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.aurora{display:none}
+main{position:relative;z-index:1;width:min(100%,540px);margin:0 auto;padding:clamp(34px,8vh,72px) 20px 44px}main:has(#cfg){width:min(100%,860px)}
+.brand{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;padding:6px 14px 6px 10px;border-radius:9999px;background:var(--surface);color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:var(--pri)}
+h1{font-size:clamp(28px,5vw,36px);line-height:1.18;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}h2{font-size:17px;line-height:1.35;letter-spacing:-.01em;margin:28px 0 10px;font-weight:700}
 p{margin:10px 0}.sub{color:var(--mute);margin:0 0 22px;max-width:64ch;font-size:14.5px}
-.card{background:var(--surface);-webkit-backdrop-filter:blur(20px) saturate(165%);backdrop-filter:blur(20px) saturate(165%);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,30px);box-shadow:var(--shadow)}
-label{display:block;font-size:13px;font-weight:650;color:var(--fg);margin:16px 0 6px}
-input[type=text],input[type=password],input[type=number],textarea{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--input-line);border-radius:12px;background:var(--surface-solid);color:var(--fg);font:inherit;transition:border-color .18s,box-shadow .18s,background .18s}
-input::placeholder,textarea::placeholder{color:var(--mute);opacity:.7}input:focus,textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-soft)}
+.card{background:var(--surface);border-radius:28px;padding:clamp(24px,5vw,32px)}
+label{display:block;font-size:13px;font-weight:600;color:var(--fg);margin:16px 0 6px}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--input-line);border-radius:14px;background:var(--surface-solid);color:var(--fg);font:inherit;transition:border-color .16s var(--std),box-shadow .16s var(--std)}
+input::placeholder,textarea::placeholder{color:var(--mute);opacity:.7}input:focus,textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
 .row{display:flex;gap:14px;align-items:flex-start}.row>*{flex:1;min-width:0}
 .chk{display:flex;gap:11px;align-items:flex-start;margin:18px 0 4px;color:var(--mute);font-size:13px;cursor:pointer}.chk input{width:18px;height:18px;flex:none;margin:3px 0 0;accent-color:var(--pri)}
-button{min-height:46px;margin-top:18px;padding:11px 18px;border:1px solid transparent;border-radius:12px;background:linear-gradient(135deg,var(--pri),var(--teal));color:var(--on);font:inherit;font-weight:700;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 20px var(--pri-soft);transition:transform .16s,box-shadow .16s,filter .16s}
-form button[type=submit]{width:100%}button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.04);box-shadow:0 12px 24px var(--pri-soft)}button:active:not(:disabled){transform:translateY(0)}button.ghost{background:transparent;color:var(--fg);border-color:var(--input-line);box-shadow:none;font-weight:600}button.ghost:hover:not(:disabled){background:var(--pri-soft);border-color:var(--pri);box-shadow:none}button.danger{background:linear-gradient(135deg,var(--bad),#c44555);color:var(--on)}button:disabled{opacity:.55;cursor:wait;transform:none}
-.msg{margin-top:14px;font-size:13.5px;min-height:1.4em;border-radius:11px;transition:all .18s}.msg:not(:empty){padding:10px 13px;background:var(--pri-soft);border:1px solid color-mix(in srgb,var(--pri) 20%,transparent)}.msg.bad:not(:empty){color:var(--bad);background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 26%,transparent)}.msg.ok:not(:empty){color:var(--ok);background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 26%,transparent)}
-.sw{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--input-line)}.sw small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.sw input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--pri);cursor:pointer}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--teal-soft);color:var(--teal);border:1px solid color-mix(in srgb,var(--teal) 24%,transparent)}
-code{display:inline-block;max-width:100%;background:var(--pri-soft);color:var(--pri);border:1px solid color-mix(in srgb,var(--pri) 18%,transparent);border-radius:7px;padding:2px 7px;font-size:.88em;overflow-wrap:anywhere}footer{margin-top:22px;text-align:center;font-size:12.5px;color:var(--mute)}footer a{color:var(--pri);text-decoration:none;font-weight:650}footer a:hover{text-decoration:underline}
-#account>p:first-child{padding:13px 15px;background:var(--pri-soft);border:1px solid color-mix(in srgb,var(--pri) 16%,transparent);border-radius:13px;line-height:2}#profile,#password,#delete{padding-top:4px}#password,#delete{margin-top:26px;padding-top:6px;border-top:1px solid var(--input-line)}#logout{width:100%;margin-top:22px}
-#done{padding-top:8px}#done .ok{font-size:17px}#clients{margin-top:12px}#clients .sw{align-items:flex-start;overflow-wrap:anywhere}#clients .sw span{min-width:0}#clients .sw button{width:auto;min-width:72px;min-height:38px;margin:0;padding:7px 12px;flex:none}
+button{min-height:48px;margin-top:18px;padding:11px 22px;border:0;border-radius:9999px;background:var(--pri);color:var(--on);font:inherit;font-weight:650;letter-spacing:.01em;cursor:pointer;transition:transform .18s var(--spring),border-radius .18s var(--spring),filter .16s var(--std)}
+form button[type=submit]{width:100%}button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}button:active:not(:disabled){transform:translateY(0);border-radius:16px}button.ghost{background:var(--surface-high);color:var(--fg);font-weight:600}button.ghost:hover:not(:disabled){background:var(--pri-soft);color:var(--on-pri-soft);filter:none}button.danger{background:var(--bad);color:var(--on)}button:disabled{opacity:.55;cursor:wait;transform:none}
+.msg{margin-top:14px;font-size:13.5px;min-height:1.4em;border-radius:14px;transition:all .18s var(--std)}.msg:not(:empty){padding:11px 14px;background:var(--pri-soft);color:var(--on-pri-soft)}.msg.bad:not(:empty){color:var(--bad);background:var(--bad-soft)}.msg.ok:not(:empty){color:var(--on-pri-soft);background:var(--ok-soft)}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}.sw small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.sw input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--pri);cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;font-size:12px;font-weight:650;background:var(--teal-soft);color:var(--on-pri-soft)}
+code{display:inline-block;max-width:100%;background:var(--pri-soft);color:var(--on-pri-soft);border-radius:8px;padding:2px 8px;font-size:.88em;overflow-wrap:anywhere}footer{margin-top:22px;text-align:center;font-size:12.5px;color:var(--mute)}footer a{color:var(--pri);text-decoration:none;font-weight:650}footer a:hover{text-decoration:underline}
+#account>p:first-child{padding:13px 16px;background:var(--surface-high);border-radius:16px;line-height:2}#profile,#password,#delete{padding-top:4px}#password,#delete{margin-top:26px;padding-top:6px;border-top:1px solid var(--line)}#logout{width:100%;margin-top:22px}
+#done{padding-top:8px}#done .ok{font-size:17px}#clients{margin-top:12px}#clients .sw{align-items:flex-start;overflow-wrap:anywhere}#clients .sw span{min-width:0}#clients .sw button{width:auto;min-width:72px;min-height:38px;margin:0;padding:7px 14px;flex:none}
 #clientForm textarea{min-height:100px;resize:vertical}#cfg>button[type=submit]{width:100%}#login{max-width:440px}#cfg>.row{margin-bottom:4px}
-.theme-toggle{position:fixed;top:16px;right:16px;z-index:20;width:40px;height:40px;min-height:40px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);cursor:pointer;font-size:16px}.theme-toggle:hover{transform:translateY(-1px)}
+.theme-toggle{position:fixed;top:16px;right:16px;z-index:20;width:42px;height:42px;min-height:42px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:9999px;background:var(--surface-high);color:var(--fg);cursor:pointer;font-size:16px}.theme-toggle:hover{transform:translateY(-1px)}
 :focus-visible{outline:2px solid var(--pri);outline-offset:3px}
-@media(max-width:560px){main{padding:30px 16px 32px}.card{border-radius:19px;padding:20px 18px}.row{gap:10px;flex-direction:column}#clients .sw{flex-direction:column}#clients .sw button{width:100%}}
+@media(max-width:560px){main{padding:28px 16px 32px}.card{border-radius:24px;padding:20px 18px}.row{gap:10px;flex-direction:column}#clients .sw{flex-direction:column}#clients .sw button{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 `;
 
@@ -106,7 +102,7 @@ export function registerPage() {
     <p class="sub">注册已完成。你可以在本页的账号管理入口登录并维护资料。</p>
   </div>
 </div>
-<footer>私钥在你的浏览器里生成并加密，明文口令和私钥不会发送到服务器。</footer>
+<footer>私钥在你的浏览器里生成并加密，明文口令和私钥不会发送到服务器。<br>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>
 <script type="module">
 import { argon2id } from "${LIBS.hashWasm}";
 import { chacha20poly1305 } from "${LIBS.chacha}";
@@ -161,7 +157,7 @@ export function accountPage() {
       <input id="confirm" type="text" autocomplete="off" required><button type="submit" class="danger">永久删除账号</button></form>
     <button id="logout" class="ghost" type="button">退出登录</button>
   </section><div id="msg" class="msg" role="status"></div>
-</div><footer><a href="/register">注册新账号</a></footer>
+</div><footer><a href="/register">注册新账号</a><br>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>
 <script type="module">
 import { argon2id } from "${LIBS.hashWasm}";
 import { chacha20poly1305 } from "${LIBS.chacha}";
@@ -252,7 +248,7 @@ export function adminPage() {
   </form>
   <div id="msg" class="msg" role="status"></div>
 </div>
-<footer><a href="/register">返回注册页</a></footer>
+<footer><a href="/register">返回注册页</a><br>该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>
 <script>
 const $ = (id) => document.getElementById(id);
 const NUM = ["login_max", "login_window", "register_max", "register_window"], BOOL = ["allow_web_register"];

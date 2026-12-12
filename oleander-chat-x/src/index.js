@@ -1,4 +1,4 @@
-import { registerPage, adminPage, accountPage, portalPage } from "./web.js";
+import { adminPage, portalPage, portalAuthorizePage, portalErrorPage } from "./web.js";
 
 const DAY = 864e5, TTL = 7 * DAY, HOUR = 36e5;
 const enc = new TextEncoder();
@@ -9,16 +9,19 @@ const ACC_RE = /^[a-z0-9_.-]{3,64}$/;
 
 // 管理页可改的设置。存在 Durable Object 存储里，改完立即生效。
 const DEFAULT_CFG = {
-    allow_client_register: true,   // 允许客户端内注册
-    allow_web_register: true,      // 允许网页注册
-    allow_client_login: true,       // 允许客户端登录
-    login_max: 10, login_window: 300,         // 每个 IP 在 login_window 秒内最多发起 login_max 次登录
-    register_max: 5, register_window: 3600,   // 每个 IP 在 register_window 秒内最多注册 register_max 次
+    allow_client_login: true,
+    login_max: 10, login_window: 300
 };
 
 export default {
-    // WebSocket（聊天）和 HTTP（网页注册 / 管理页）都交给同一个 Durable Object
-    fetch(req, env) {
+    // WebSocket and HTTP share the chat service Durable Object.
+    async fetch(req, env) {
+        const path = new URL(req.url).pathname;
+        if (path.startsWith("/portal/api/") && req.method === "POST") {
+            const origin = req.headers.get("origin");
+            if (origin !== new URL(req.url).origin) return new Response(JSON.stringify({ error: "bad_origin" }), { status: 403, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+            if (req.headers.get("x-requested-with") !== "ocx-portal" || !(req.headers.get("content-type") || "").includes("application/json")) return new Response(JSON.stringify({ error: "bad_request" }), { status: 400, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+        }
         return env.DO.get(env.DO.idFromName("hub")).fetch(req);
     },
 };
@@ -27,37 +30,18 @@ export default {
 const SEC_HEADERS = { "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-store" };
 const json = (o, status = 200, extra = {}) =>
     new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", ...SEC_HEADERS, ...extra } });
-const page = (html, csp) =>
-    new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": csp, "x-frame-options": "DENY", ...SEC_HEADERS } });
-const CSP_REGISTER = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://esm.sh; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const page = (html, csp, status = 200) =>
+    new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": csp, "x-frame-options": "DENY", ...SEC_HEADERS } });
 const CSP_ADMIN = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const CSP_ACCOUNT = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://esm.sh; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 function decodedLen(s) { try { return atob(String(s)).length; } catch { return -1; } }
 
-// 注册材料校验：账号、Ed25519 公钥、私钥保险库。KDF 参数必须在客户端接受的范围内，否则客户端会拒绝解锁。
-function checkRegistration(m) {
-    const acc = norm(m.acc);
-    if (!ACC_RE.test(acc)) return { err: "账号须为 3-64 位字母、数字、点、下划线或短横线" };
-    const edpk = String(m.edpk ?? ""), v = m.vault;
-    if (!/^[A-Za-z0-9+/]{43}=$/.test(edpk) || decodedLen(edpk) !== 32) return { err: "身份公钥格式错误" };
-    if (!v || typeof v !== "object" || JSON.stringify(v).length > 4096 || Number(v.version) !== 2 ||
-        decodedLen(v.salt) !== 16 || decodedLen(v.nonce) !== 12) return { err: "私钥保险库格式错误" };
-    const ct = decodedLen(v.ciphertext), k = v.kdf || {};
-    if (ct < 48 || ct > 1024) return { err: "私钥保险库格式错误" };
-    if (!(k.time_cost >= 3 && k.time_cost <= 10 && k.memory_cost >= 65536 && k.memory_cost <= 262144 &&
-          k.parallelism >= 1 && k.parallelism <= 4 && k.hash_len === 32)) return { err: "KDF 参数不在允许范围内" };
-    const vault = { version: 2, salt: v.salt, nonce: v.nonce, ciphertext: v.ciphertext,
-        kdf: { time_cost: k.time_cost, memory_cost: k.memory_cost, parallelism: k.parallelism, hash_len: 32 } };
-    return { acc, edpk, vault };
-}
-
 function cleanCfg(i) {
     const out = {}, errs = [];
-    for (const k of ["allow_client_register", "allow_web_register", "allow_client_login"]) {
+    for (const k of ["allow_client_login"]) {
         if (typeof i[k] !== "boolean") errs.push(k); else out[k] = i[k];
     }
-    for (const [k, lo, hi] of [["login_max", 1, 1000], ["login_window", 10, 86400], ["register_max", 1, 1000], ["register_window", 10, 86400]]) {
+    for (const [k, lo, hi] of [["login_max", 1, 1000], ["login_window", 10, 86400]]) {
         const n = Number(i[k]);
         if (!Number.isInteger(n) || n < lo || n > hi) errs.push(k); else out[k] = n;
     }
@@ -75,81 +59,53 @@ export class Hub {
             s.serializeAttachment({ ip: req.headers.get("CF-Connecting-IP") || "?" });
             return new Response(null, { status: 101, webSocket: c });
         }
-        try { return await this.http(req); } catch (e) { return json({ ok: false, msg: "server error" }, 500); }
+        try { return await this.http(req); } catch (e) { console.error("OleanderChatX HTTP error", e); return json({ ok: false, msg: "server error" }, 500); }
     }
 
-    // ---------- 账号存储 ----------
-    // 账号数据放在 Durable Object 自己的存储里（SQLite 后端，强一致、没有 KV 的最终一致延迟）。
-    // 旧账号还在 KV 里：读到时懒迁移（复制一份到 DO 存储），也可以在管理页一键迁移全部。
-    // 迁移完成后就可以从 wrangler.toml 里删掉 KV 绑定。
-    async accountInternalRequest(method, pathname, body) {
-        const binding = this.env.ACCOUNT, secret = String(this.env.OLEANDER_INTERNAL_API_SECRET || "");
-        if (!binding?.fetch || secret.length < 32) return null;
-        const timestamp = String(Date.now()), bodyText = body === undefined ? "" : JSON.stringify(body);
-        let canonical = `${method}\n${pathname}\n${timestamp}`;
-        if (method === "POST") {
-            const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(bodyText)))].map(x => x.toString(16).padStart(2, "0")).join("");
-            canonical += `\n${digest}`;
-        }
-        const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-        const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(canonical)));
-        const signature = [...mac].map(x => x.toString(16).padStart(2, "0")).join("");
-        const headers = { "x-oleander-timestamp": timestamp, "x-oleander-signature": signature, "cache-control": "no-store" };
-        if (body !== undefined) headers["content-type"] = "application/json";
-        try {
-            return await binding.fetch(new Request("https://account.internal" + pathname, { method, headers, body: bodyText || undefined }));
-        } catch { return null; }
+    // ---------- OleanderChatX feature profiles ----------
+    async activateChatAccount(identity) {
+        if (!identity || !/^[0-9a-f]{16}$/.test(identity.uid || "") || !ACC_RE.test(identity.acc || "") || !identity.edpk) return null;
+        const uidKey = "chat_profile:" + identity.uid, nameKey = "chat_name:" + norm(identity.acc);
+        const priorUid = await this.st.get("chat_uid:" + identity.uid);
+        const priorProfile = priorUid ? await this.st.get("chat_profile:" + identity.uid) : null;
+        const legacy = !priorProfile && this.env.KV ? await this.env.KV.get("acc:" + norm(identity.acc), "json") : null;
+        const imported = legacy?.uid === identity.uid ? legacy : null;
+        if (priorProfile && priorProfile.acc !== identity.acc) return null;
+        const collision = await this.st.get(nameKey);
+        if (collision && collision !== identity.uid) return null;
+        const rec = { ...(imported || {}), ...(priorProfile || {}), uid: identity.uid, acc: identity.acc, edpk: identity.edpk,
+            nick: priorProfile?.nick || imported?.nick || identity.nick || identity.acc, bio: priorProfile?.bio ?? imported?.bio ?? identity.bio ?? "",
+            service_enabled_at: priorProfile?.service_enabled_at || imported?.service_enabled_at || Date.now() };
+        delete rec.vault;
+        await this.st.put(uidKey, rec); await this.st.put("chat_uid:" + identity.uid, identity.acc); await this.st.put(nameKey, identity.uid);
+        return rec;
     }
-    async accountLookup(kind, value) {
-        const pathname = `/internal/oleander/v1/accounts/${kind}/${encodeURIComponent(String(value))}`;
-        const response = await this.accountInternalRequest("GET", pathname);
-        if (!response?.ok) return null;
-        const record = await response.json().catch(() => null);
-        if (!record || typeof record.acc !== "string" || !/^[0-9a-f]{16}$/.test(record.uid || "") || typeof record.edpk !== "string") return null;
-        return record;
+    async getChatProfile(uid) { return this.st.get("chat_profile:" + String(uid)); }
+    async getChatProfileByName(acc) {
+        const uid = await this.st.get("chat_name:" + norm(acc));
+        if (uid) return this.getChatProfile(uid);
+        const legacy = this.env.KV ? await this.env.KV.get("acc:" + norm(acc), "json") : null;
+        return legacy?.uid && legacy.acc ? this.getChatProfile(legacy.uid) : null;
     }
-    async getAcc(acc) {
-        acc = norm(acc);
-        let r = await this.st.get("acc:" + acc);
-        if (r?.source === "account" && Date.now() - Number(r.account_checked_at || 0) > 60000) {
-            const current = await this.accountLookup("name", acc);
-            if (!current) return null;
-            r = { ...r, ...current, source: "account", account_checked_at: Date.now() };
-            await this.st.put("acc:" + acc, r); await this.st.put("id:" + r.uid, acc);
-        }
-        if (r) return r;
-        r = await this.accountLookup("name", acc);
-        if (r) { r.source = "account"; r.account_checked_at = Date.now(); await this.st.put("acc:" + acc, r); await this.st.put("id:" + r.uid, acc); return r; }
-        const KV = this.env.KV;
-        if (!KV) return null;
-        r = await KV.get("acc:" + acc, "json");
-        if (!r) return null;
-        await this.st.put("acc:" + acc, r);
-        await this.st.put("id:" + r.uid, acc);
-        return r;
-    }
+    async getAcc(acc) { return this.getChatProfileByName(acc); }
     async getAccById(uid) {
-        uid = String(uid ?? "");
-        let acc = await this.st.get("id:" + uid);
-        if (acc) {
-            const cached = await this.st.get("acc:" + acc);
-            if (cached?.source === "account" && Date.now() - Number(cached.account_checked_at || 0) > 60000) {
-                const current = await this.accountLookup("id", uid);
-                if (!current) return null;
-                Object.assign(cached, current, { source: "account", account_checked_at: Date.now() });
-                await this.st.put("acc:" + acc, cached);
-            }
-            return acc;
-        }
-        const remote = await this.accountLookup("id", uid);
-        if (remote) { remote.source = "account"; remote.account_checked_at = Date.now(); await this.st.put("acc:" + remote.acc, remote); await this.st.put("id:" + uid, remote.acc); return remote.acc; }
-        const KV = this.env.KV;
-        if (!KV || !/^[0-9a-f]{16}$/.test(uid)) return null;
-        acc = await KV.get("id:" + uid);
-        if (acc) await this.getAcc(acc);
-        return acc || null;
+        uid = String(uid);
+        const acc = await this.st.get("chat_uid:" + uid);
+        if (acc) return acc;
+        if (!this.env.KV) return null;
+        const legacyAcc = await this.env.KV.get("id:" + uid), legacy = legacyAcc ? await this.env.KV.get("acc:" + legacyAcc, "json") : null;
+        return legacy?.uid === uid && await this.ensureLegacyProfile(legacy) ? legacyAcc : null;
     }
-    async putAcc(acc, rec) { await this.st.put("acc:" + acc, rec); }
+    async putAcc(acc, rec) { return this.saveChatProfile(rec, acc); }
+    async ensureLegacyProfile(rec) {
+        if (!rec?.uid || !rec.acc) return null;
+        const existing = await this.getChatProfile(rec.uid);
+        if (existing) return existing;
+        const profile = { uid: rec.uid, acc: rec.acc, edpk: rec.edpk, nick: rec.nick || rec.acc, bio: rec.bio || "", service_enabled_at: Date.now() };
+        if (await this.st.get("chat_name:" + norm(rec.acc))) return null;
+        await this.saveChatProfile(profile);
+        return profile;
+    }
     async revokeSessions(uid) {
         const rows = await this.st.list({ prefix: "session:" });
         const keys = [...rows].filter(([, v]) => v.uid === uid).map(([k]) => k);
@@ -161,39 +117,23 @@ export class Hub {
         let cursor, moved = 0, had = 0;
         do {
             const page = await KV.list({ prefix: "acc:", cursor });
-            for (const k of page.keys) {
-                const acc = k.name.slice(4);
-                if (await this.st.get("acc:" + acc)) { had++; continue; }
-                const r = await KV.get(k.name, "json");
-                if (!r) continue;
-                await this.st.put("acc:" + acc, r);
-                await this.st.put("id:" + r.uid, acc);
-                moved++;
+            for (const key of page.keys) {
+                const legacy = await KV.get(key.name, "json");
+                if (!legacy?.uid || !legacy.acc || !legacy.edpk || !legacy.vault) continue;
+                if (await this.getChatProfile(legacy.uid)) { had++; continue; }
+                const profile = { uid: legacy.uid, acc: legacy.acc, edpk: legacy.edpk, nick: legacy.nick || legacy.acc, bio: legacy.bio || "", service_enabled_at: Date.now() };
+                if (await this.st.get("chat_name:" + norm(legacy.acc))) continue;
+                await this.saveChatProfile(profile); moved++;
             }
             cursor = page.list_complete ? undefined : page.cursor;
         } while (cursor);
         return { moved, had };
     }
 
-    // 账号不存在时返回的"假挑战"：同一个账号名每次得到同样的假保险库，外观和真的一样，
-    // 只有输入口令解密时才会失败。这样 auth_start 无法用来探测账号是否存在。
-    async fakeChallenge(acc) {
-        let k = await this.st.get("enumkey");
-        if (!k) { k = b64(crypto.getRandomValues(new Uint8Array(32))); await this.st.put("enumkey", k); }
-        const key = await crypto.subtle.importKey("raw", un64(k), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-        const h = async (label) => new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`fake|${label}|${acc}`)));
-        const ct = new Uint8Array(128);
-        for (let i = 0; i < 4; i++) ct.set(await h("ct" + i), i * 32);
-        const uid = [...(await h("uid")).slice(0, 8)].map(x => x.toString(16).padStart(2, "0")).join("");
-        return { uid, edpk: b64(await h("edpk")), vault: { version: 2, salt: b64((await h("salt")).slice(0, 16)),
-            nonce: b64((await h("nonce")).slice(0, 12)), ciphertext: b64(ct.slice(0, 126)),
-            kdf: { time_cost: 3, memory_cost: 65536, parallelism: 1, hash_len: 32 } } };
-    }
-
     async cfg() { return { ...DEFAULT_CFG, ...((await this.st.get("cfg")) || {}) }; }
-    publicCfg(c) { return { allow_client_register: c.allow_client_register, allow_web_register: c.allow_web_register }; }
+    publicCfg() { return { allow_client_register: false, allow_web_register: false, account_managed: true }; }
 
-    // 持久化的固定窗口限速。返回 0 表示放行，否则是还需等待的秒数。
+    // Persistent fixed-window rate limit. Returns the remaining wait in seconds, or zero.
     async hit(key, max, windowSec) {
         const now = Date.now(), k = "rl:" + key;
         let r = await this.st.get(k);
@@ -204,22 +144,60 @@ export class Hub {
         return r.n > max ? Math.max(1, Math.ceil((r.exp - now) / 1000)) : 0;
     }
 
-    // 创建账号（WebSocket 与 HTTP 共用）。同一账号并发注册用内存集合串行化，账号读写在 DO 存储里，但并发注册仍用内存集合先占位。
-    async createAccount(m, ip = "?") {
-        const c = checkRegistration(m);
-        if (c.err) return c;
-        if (this.registering.has(c.acc)) return { err: "账号已存在" };
-        this.registering.add(c.acc);
-        try {
-            if (await this.getAcc(c.acc)) return { err: "账号已存在" };
-            if (!this.env.ACCOUNT?.fetch) return { err: "当前账号服务暂不可用" };
-            const response = await this.accountInternalRequest("POST", "/internal/oleander/v1/register", { ...c, ip });
-            const result = await response?.json().catch(() => ({})) || {};
-            if (!response?.ok || !result.ok) return { err: result.msg || "当前账号服务注册失败" };
-            const rec = { uid: result.uid, nick: result.acc, bio: "", edpk: c.edpk, source: "account", account_checked_at: Date.now() };
-            await this.putAcc(result.acc, rec); await this.st.put("id:" + result.uid, result.acc);
-            return { uid: result.uid, acc: result.acc };
-        } finally { this.registering.delete(c.acc); }
+    async chatProfileByName(acc) {
+        const index = await this.st.get("chat_name:" + norm(acc));
+        return index ? this.getChatProfile(index) : null;
+    }
+    async saveChatProfile(rec, priorAcc = null) {
+        if (priorAcc && priorAcc !== rec.acc) await this.st.delete("chat_name:" + priorAcc);
+        await this.st.put("chat_profile:" + rec.uid, rec);
+        await this.st.put("chat_uid:" + rec.uid, rec.acc);
+        await this.st.put("chat_name:" + norm(rec.acc), rec.uid);
+    }
+    async removeChatProfile(uid) {
+        uid = String(uid);
+        const rec = await this.getChatProfile(uid);
+        const acc = rec?.acc || await this.st.get("chat_uid:" + uid);
+        await this.revokeSessions(uid);
+        const [q, friends] = await Promise.all([
+            this.st.list({ prefix: `q:${uid}:` }),
+            this.st.list({ prefix: "friend:" }),
+        ]);
+        const keys = [
+            "chat_profile:" + uid,
+            "chat_uid:" + uid,
+            `contacts:${uid}`,
+            `contacts_rev:${uid}`,
+            ...(acc ? ["chat_name:" + norm(acc)] : []),
+            ...q.keys(),
+            ...[...friends].filter(([, row]) => row?.from === uid || row?.to === uid).map(([k]) => k),
+        ];
+        for (let i = 0; i < keys.length; i += 128) await this.st.delete(keys.slice(i, i + 128));
+        return !!(rec || acc);
+    }
+    async accountChallenge(acc) {
+        const response = await this.env.ACCOUNT.fetch("https://account.internal/account/api/challenge?acc=" + encodeURIComponent(acc));
+        const challenge = await response.json().catch(() => ({}));
+        if (!response.ok) return null;
+        if (!challenge.found && this.env.KV) {
+            const legacy = await this.env.KV.get("acc:" + norm(acc), "json");
+            if (legacy?.uid === challenge.uid) challenge.found = true;
+        }
+        return challenge;
+    }
+    async confirmAccountProof(acc, nonce, signature) {
+        const response = await this.env.ACCOUNT.fetch(new Request("https://account.internal/account/api/auth", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "ocx-account", origin: "https://account.internal" }, body: JSON.stringify({ acc, nonce, signature }) }));
+        const result = await response.json().catch(() => ({}));
+        return response.ok && result.ok ? result : null;
+    }
+    async accountBearerChallenge(token, acc) {
+        const profileResponse = await this.env.ACCOUNT.fetch("https://account.internal/oauth/userinfo", { headers: { authorization: "Bearer " + token } });
+        if (!profileResponse.ok) return null;
+        const profile = await profileResponse.json().catch(() => null);
+        if (!profile || profile.preferred_username !== acc) return null;
+        const challenge = await this.accountChallenge(acc);
+        if (!challenge || challenge.uid !== profile.sub) return null;
+        return { profile, challenge };
     }
 
     async checkCard(card, rec, acc) {
@@ -244,77 +222,112 @@ export class Hub {
             return JSON.parse(t);
         };
         if (req.method === "GET" && (p === "/" || p === "/portal")) return page(portalPage(), CSP_ADMIN);
-        if (req.method === "GET" && p === "/login") return this.oauthStart(url);
+        if (req.method === "GET" && p === "/login") return this.oauthStart(url, url.searchParams.get("activate") === "1");
         if (req.method === "GET" && p === "/auth/callback") return this.oauthCallback(url);
         if (p.startsWith("/portal/api/")) return this.portalApi(req, p, readJson);
-        if (req.method === "GET" && (p === "/account" || p === "/register")) {
-            const accountOrigin = String(this.env.ACCOUNT_PUBLIC_ORIGIN || "").replace(/\/+$/, "");
-            if (!accountOrigin) return json({ error: "account_not_configured" }, 503);
-            return Response.redirect(new URL(p, accountOrigin).toString(), 302);
+        if (req.method === "GET" && (p === "/register" || p === "/account" || p.startsWith("/account/api/"))) {
+            const origin = String(this.env.ACCOUNT_PUBLIC_ORIGIN || "").replace(/\/+$/, "");
+            return origin ? Response.redirect(new URL(p, origin).toString(), 302) : json({ error: "account_not_configured" }, 503);
         }
-        if (p.startsWith("/account/api/")) return this.accountHttp(req, p, readJson);
-        if (req.method === "GET" && p === "/api/config") return json(this.publicCfg(await this.cfg()));
-
-        if (req.method === "POST" && p === "/api/register") {
-            if (!(req.headers.get("content-type") || "").includes("application/json")) return json({ ok: false, msg: "bad request" }, 415);
-            const cfg = await this.cfg();
-            if (!cfg.allow_web_register) return json({ ok: false, msg: "本服务器已关闭网页注册" }, 403);
-            const wait = await this.hit("reg:" + ip, cfg.register_max, cfg.register_window);
-            if (wait) return json({ ok: false, msg: `注册过于频繁，请 ${wait} 秒后再试` }, 429, { "retry-after": String(wait) });
-            let m; try { m = await readJson(); } catch { return json({ ok: false, msg: "bad request" }, 400); }
-            const r = await this.createAccount(m || {}, ip);
-            if (r.err) return json({ ok: false, msg: r.err }, r.err === "账号已存在" ? 409 : 400);
-            return json({ ok: true, uid: r.uid, acc: r.acc });
-        }
-
+        if (p === "/oauth/authorize" && req.method === "GET") return this.portalAuthorize(req);
+        if (p === "/oauth/consent" && req.method === "POST") return this.portalConsent(req);
+        if (req.method === "GET" && p === "/api/config") return json(this.publicCfg());
+        if (req.method === "POST" && p === "/api/register") return json({ ok: false, msg: "账号由 Account 管理；请先注册主账号，再开通聊天功能" }, 410);
         if (p === "/admin" && req.method === "GET") return page(adminPage(), CSP_ADMIN);
         if (p.startsWith("/admin/api/")) return this.admin(req, p, ip, readJson);
         return new Response("not found", { status: 404, headers: SEC_HEADERS });
     }
 
-    async oauthStart(url) {
+    async oauthStart(url, activate = false) {
         const clientId = String(this.env.ACCOUNT_OAUTH_CLIENT_ID || "");
         const accountOrigin = String(this.env.ACCOUNT_PUBLIC_ORIGIN || "").replace(/\/+$/, "");
         const publicOrigin = String(this.env.PUBLIC_ORIGIN || "").replace(/\/+$/, "");
         if (!/^[0-9a-f]{32}$/.test(clientId) || !accountOrigin || !publicOrigin)
-            return json({ error: "oauth_login_not_configured", error_description: "Configure ACCOUNT_OAUTH_CLIENT_ID, ACCOUNT_PUBLIC_ORIGIN, and PUBLIC_ORIGIN." }, 503);
+            return page(portalErrorPage("OAuth 未配置", "管理员尚未配置 ACCOUNT_OAUTH_CLIENT_ID、ACCOUNT_PUBLIC_ORIGIN 或 PUBLIC_ORIGIN。"), CSP_ADMIN, 503);
         const state = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, "0")).join("");
         const verifier = [...crypto.getRandomValues(new Uint8Array(48))].map(x => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"[x % 66]).join("");
         const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(verifier)));
         const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-        await this.st.put("portal_oauth:" + state, { verifier, exp: Date.now() + 600000 });
+        await this.st.put("portal_oauth:" + state, { verifier, activate, exp: Date.now() + 600000 });
         if (!(await this.st.getAlarm())) await this.st.setAlarm(Date.now() + HOUR);
         const redirectUri = new URL("/auth/callback", publicOrigin).toString();
         const authorize = new URL("/oauth/authorize", accountOrigin);
-        authorize.search = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: redirectUri, scope: "profile", state, code_challenge: challenge, code_challenge_method: "S256" });
+        authorize.search = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: redirectUri, scope: "profile", state, code_challenge: challenge, code_challenge_method: "S256", ...(activate ? { activate: "1" } : {}) });
         return Response.redirect(authorize.toString(), 302);
     }
     async oauthCallback(url) {
         const state = url.searchParams.get("state") || "", code = url.searchParams.get("code") || "";
-        if (!/^[0-9a-f]{64}$/.test(state) || !code) return json({ error: "invalid_authorization_response" }, 400);
+        if (!/^[0-9a-f]{64}$/.test(state) || !code) return page(portalErrorPage("授权响应无效", "OAuth 授权响应无效或缺少授权码，请重新登录。"), CSP_ADMIN, 400);
         const txKey = "portal_oauth:" + state, tx = await this.st.get(txKey);
         if (tx) await this.st.delete(txKey);
-        if (!tx || tx.exp < Date.now()) return json({ error: "authorization_expired" }, 400);
+        if (!tx || tx.exp < Date.now()) return page(portalErrorPage("授权已过期", "OAuth 授权会话已过期，请返回重新登录。"), CSP_ADMIN, 400);
         const clientId = String(this.env.ACCOUNT_OAUTH_CLIENT_ID || "");
         const publicOrigin = String(this.env.PUBLIC_ORIGIN || url.origin).replace(/\/+$/, "");
         const form = new URLSearchParams({ grant_type: "authorization_code", client_id: clientId, redirect_uri: new URL("/auth/callback", publicOrigin).toString(), code, code_verifier: tx.verifier });
         const tokenRes = await this.env.ACCOUNT.fetch("https://account.internal/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form });
         const token = await tokenRes.json().catch(() => ({}));
-        if (!tokenRes.ok || !/^[a-f0-9]{64}$/.test(token.access_token || "")) return json({ error: "token_exchange_failed" }, 502);
-        const check = await this.env.ACCOUNT.fetch("https://account.internal/internal/session", { headers: { authorization: "Bearer " + token.access_token } });
-        if (!check.ok) return json({ error: "issued_token_rejected" }, 502);
+        if (!tokenRes.ok || !/^[a-f0-9]{64}$/.test(token.access_token || "")) return page(portalErrorPage("登录失败", "授权码兑换失败，请返回重试。"), CSP_ADMIN, 502);
+        const identityResponse = await this.env.ACCOUNT.fetch("https://account.internal/oauth/userinfo", { headers: { authorization: "Bearer " + token.access_token } });
+        if (!identityResponse.ok) return page(portalErrorPage("登录失败", "无法读取 Account 账号资料，请返回重试。"), CSP_ADMIN, 502);
+        await identityResponse.json();
         const maxAge = Math.max(60, Math.min(3600, Number(token.expires_in) || 3600));
-        return new Response(null, { status: 302, headers: { location: "/portal", "cache-control": "no-store", "set-cookie": `ocx_portal_token=${token.access_token}; Path=/portal; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}` } });
+        const destination = tx.activate ? "/oauth/authorize" : "/portal";
+        return new Response(null, { status: 302, headers: { location: destination, "cache-control": "no-store", "set-cookie": `ocx_portal_token=${token.access_token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}` } });
     }
-    async portalApi(req, path) {
-        const cookie = /(?:^|;\s*)ocx_portal_token=([a-f0-9]{64})(?:;|$)/.exec(req.headers.get("cookie") || "");
-        const token = cookie?.[1];
-        if (path === "/portal/api/logout" && req.method === "POST") return json({ ok: true }, 200, { "set-cookie": "ocx_portal_token=; Path=/portal; HttpOnly; Secure; SameSite=Lax; Max-Age=0" });
-        if (path !== "/portal/api/me" || req.method !== "GET") return json({ error: "not_found" }, 404);
-        if (!token) return json({ error: "unauthorized" }, 401);
+    async portalIdentity(req) {
+        const token = /(?:^|;\s*)ocx_portal_token=([a-f0-9]{64})(?:;|$)/.exec(req.headers.get("cookie") || "")?.[1];
+        if (!token) return null;
         const response = await this.env.ACCOUNT.fetch("https://account.internal/oauth/userinfo", { headers: { authorization: "Bearer " + token, accept: "application/json" } });
-        if (!response.ok) return json({ error: "unauthorized" }, 401);
-        return json(await response.json(), 200);
+        if (!response.ok) return null;
+        const identity = await response.json().catch(() => null);
+        if (!identity || !/^[0-9a-f]{16}$/.test(identity.sub || "") || !ACC_RE.test(identity.preferred_username || "")) return null;
+        return { token, uid: identity.sub, acc: identity.preferred_username, nick: identity.name || identity.preferred_username, bio: identity.bio || "" };
+    }
+    async portalAuthorize(req) {
+        const identity = await this.portalIdentity(req);
+        if (!identity) return Response.redirect(new URL("/login?activate=1", req.url).toString(), 302);
+        const active = await this.getChatProfile(identity.uid);
+        if (active?.acc === identity.acc) return Response.redirect(new URL("/portal", req.url).toString(), 303);
+        const nonce = b64(crypto.getRandomValues(new Uint8Array(32)));
+        await this.st.put("portal_activation:" + nonce, { uid: identity.uid, acc: identity.acc, exp: Date.now() + 300000 });
+        return new Response(portalAuthorizePage(identity.acc, nonce), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "x-frame-options": "DENY" } });
+    }
+    async portalConsent(req) {
+        const identity = await this.portalIdentity(req);
+        if (!identity) return Response.redirect(new URL("/login", req.url).toString(), 302);
+        const form = await req.formData(), nonce = String(form.get("nonce") || ""), decision = String(form.get("decision") || "");
+        const key = "portal_activation:" + nonce, tx = await this.st.get(key);
+        if (tx) await this.st.delete(key);
+        if (!tx || tx.exp < Date.now() || tx.uid !== identity.uid) return page(portalErrorPage("授权已过期", "开通确认已过期，请返回重新操作。"), CSP_ADMIN, 400);
+        if (decision !== "approve") return Response.redirect(new URL("/portal", req.url).toString(), 303);
+        const result = await this.accountBearerChallenge(identity.token, identity.acc);
+        if (!result) return page(portalErrorPage("服务暂不可用", "无法从 Account 验证身份，请稍后重试。"), CSP_ADMIN, 503);
+        if (!await this.activateChatAccount({ ...identity, edpk: result.challenge.edpk })) return page(portalErrorPage("开通失败", "当前账号无法开通 OleanderChatX 功能。"), CSP_ADMIN, 409);
+        return Response.redirect(new URL("/portal", req.url).toString(), 303);
+    }
+    async portalApi(req, path, readJson) {
+        if (path === "/portal/api/logout" && req.method === "POST") return json({ ok: true }, 200, { "set-cookie": "ocx_portal_token=; Path=/portal; HttpOnly; Secure; SameSite=Lax; Max-Age=0" });
+        const identity = await this.portalIdentity(req);
+        if (!identity) return json({ error: "unauthorized" }, 401);
+        const rec = await this.getChatProfile(identity.uid);
+        if (path === "/portal/api/me" && req.method === "GET") return json({ acc: identity.acc, uid: identity.uid, service_enabled: !!rec, nick: rec?.nick || identity.nick, bio: rec?.bio || identity.bio });
+        if (path === "/portal/api/deactivate" && req.method === "POST") {
+            let body; try { body = await readJson(); } catch { return json({ error: "bad_request" }, 400); }
+            if (body.confirm !== identity.uid) return json({ error: "confirmation_mismatch" }, 400);
+            const removed = await this.removeChatProfile(identity.uid);
+            return json({ ok: true, service_enabled: false, removed });
+        }
+        if (path === "/portal/api/profile" && req.method === "POST") {
+            let body; try { body = await readJson(); } catch { return json({ error: "bad_request" }, 400); }
+            const profile = await this.getChatProfile(identity.uid);
+            if (!profile) return json({ error: "service_not_enabled" }, 403);
+            const prior = profile.acc;
+            profile.nick = String(body.nick ?? profile.nick).trim().slice(0, 32);
+            profile.bio = String(body.bio ?? profile.bio).trim().slice(0, 200);
+            await this.saveChatProfile(profile, prior);
+            return json({ ok: true, nick: profile.nick, bio: profile.bio });
+        }
+        return json({ error: "not_found" }, 404);
     }
 
     // 管理员认证：密码来自 Worker secret ADMIN_PASSWORD；登录后发一个 8 小时有效、HMAC 签名的 HttpOnly Cookie。
@@ -372,88 +385,6 @@ export class Hub {
         return json({ ok: false, msg: "not found" }, 404);
     }
 
-    async sessionKey() {
-        let raw = await this.st.get("account_session_key");
-        if (!raw) { raw = b64(crypto.getRandomValues(new Uint8Array(32))); await this.st.put("account_session_key", raw); }
-        return crypto.subtle.importKey("raw", un64(raw), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
-    }
-    async sessionCookie(uid, exp) {
-        const key = await this.sessionKey(), token = `${uid}.${exp}`;
-        const sig = [...new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(token)))].map(x => x.toString(16).padStart(2, "0")).join("");
-        return `ocx_session=${token}.${sig}; Path=/account/api; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`;
-    }
-    async sessionUid(req) {
-        const m = /(?:^|;\s*)ocx_session=([0-9a-f]{16})\.(\d+)\.([0-9a-f]{64})(?:;|$)/.exec(req.headers.get("cookie") || "");
-        if (!m || Number(m[2]) < Date.now()) return null;
-        const key = await this.sessionKey(), sig = Uint8Array.from(m[3].match(/../g), x => parseInt(x, 16));
-        if (!await crypto.subtle.verify("HMAC", key, sig, enc.encode(`${m[1]}.${m[2]}`))) return null;
-        return m[1];
-    }
-    async accountHttp(req, p, readJson) {
-        const post = req.method === "POST";
-        if (post && (req.headers.get("x-requested-with") !== "ocx-account" || !(req.headers.get("content-type") || "").includes("application/json") || req.headers.get("origin") !== new URL(req.url).origin)) return json({ ok: false, msg: "bad request" }, 400);
-        if (p === "/account/api/challenge" && req.method === "GET") {
-            const cfg = await this.cfg(), wait = await this.hit("web-login:" + (req.headers.get("CF-Connecting-IP") || "?"), cfg.login_max, cfg.login_window);
-            if (wait) return json({ ok: false, msg: `尝试登录过于频繁，请 ${wait} 秒后再试` }, 429, { "retry-after": String(wait) });
-            const acc = norm(new URL(req.url).searchParams.get("acc"));
-            if (!ACC_RE.test(acc)) return json({ ok: false, msg: "bad request" }, 400);
-            let rec = await this.getAcc(acc), fake = !rec;
-            if (!rec || !rec.edpk || !rec.vault) rec = await this.fakeChallenge(acc);
-            const nonce = b64(crypto.getRandomValues(new Uint8Array(32))), exp = Date.now() + 60000;
-            await this.st.put(`http_challenge:${nonce}`, { acc, uid: rec.uid, nonce, fake, exp });
-            if (!(await this.st.getAlarm())) await this.st.setAlarm(Date.now() + HOUR);
-            return json({ acc, uid: rec.uid, edpk: rec.edpk, vault: rec.vault, nonce });
-        }
-        if (p === "/account/api/auth" && post) {
-            let m; try { m = await readJson(); } catch { return json({ ok: false, msg: "bad request" }, 400); }
-            const keyName = `http_challenge:${m?.nonce}`, ch = await this.st.get(keyName); if (ch) await this.st.delete(keyName);
-            if (!ch || ch.fake || ch.exp < Date.now() || ch.acc !== norm(m.acc)) return json({ ok: false, msg: "身份验证失败" }, 401);
-            const rec = await this.getAcc(ch.acc);
-            try {
-                const key = await crypto.subtle.importKey("raw", un64(rec.edpk), { name: "Ed25519" }, false, ["verify"]);
-                if (!await crypto.subtle.verify("Ed25519", key, un64(m.signature), enc.encode(`ocx-auth-v1|${ch.acc}|${ch.nonce}`))) throw 0;
-            } catch { return json({ ok: false, msg: "身份验证失败" }, 401); }
-            return json({ ok: true, acc: ch.acc, uid: rec.uid }, 200, { "set-cookie": await this.sessionCookie(rec.uid, Date.now() + 8 * HOUR) });
-        }
-        const uid = await this.sessionUid(req);
-        if (!uid) return json({ ok: false, msg: "未登录" }, 401);
-        const acc = await this.getAccById(uid), rec = acc && await this.getAcc(acc);
-        if (!rec) return json({ ok: false, msg: "账号不存在" }, 401);
-        if (p === "/account/api/logout" && post) return json({ ok: true }, 200, { "set-cookie": "ocx_session=; Path=/account/api; HttpOnly; Secure; SameSite=Strict; Max-Age=0" });
-        if (p === "/account/api/profile" && req.method === "GET") return json({ acc, uid, nick: rec.nick || acc, bio: rec.bio || "" });
-        if (p === "/account/api/profile" && post) {
-            let m; try { m = await readJson(); } catch { return json({ ok: false, msg: "bad request" }, 400); }
-            rec.nick = String(m.nick ?? "").trim().slice(0, 32); rec.bio = String(m.bio ?? "").trim().slice(0, 200); await this.putAcc(acc, rec);
-            return json({ acc, uid, nick: rec.nick, bio: rec.bio });
-        }
-        if (p === "/account/api/vault" && post) {
-            let m; try { m = await readJson(); } catch { return json({ ok: false, msg: "bad request" }, 400); }
-            const c = checkRegistration({ acc, edpk: rec.edpk, vault: m.vault });
-            if (c.err || typeof m.signature !== "string") return json({ ok: false, msg: "保险库格式错误" }, 400);
-            try {
-                const key = await crypto.subtle.importKey("raw", un64(rec.edpk), { name: "Ed25519" }, false, ["verify"]);
-                if (!await crypto.subtle.verify("Ed25519", key, un64(m.signature), enc.encode(`ocx-vault-update-v1|${acc}|${JSON.stringify(m.vault)}`))) return json({ ok: false, msg: "签名无效" }, 403);
-            } catch { return json({ ok: false, msg: "签名无效" }, 403); }
-            rec.vault = c.vault; await this.putAcc(acc, rec); await this.revokeSessions(uid); return json({ ok: true });
-        }
-        if (p === "/account/api/delete" && post) {
-            let m; try { m = await readJson(); } catch { return json({ ok: false, msg: "bad request" }, 400); }
-            if (m.confirm !== acc) return json({ ok: false, msg: "确认账号不匹配" }, 400);
-            await this.revokeSessions(uid);
-            await this.st.delete([`acc:${acc}`, `id:${uid}`, `contacts:${uid}`, `contacts_rev:${uid}`]);
-            if (this.env.KV) { await this.env.KV.delete(`acc:${acc}`); await this.env.KV.delete(`id:${uid}`); }
-            for (const peer of this.peers(uid)) { try { peer.close(1000, "account deleted"); } catch {} }
-            const rows = await this.st.list({ prefix: "friend:" });
-            const keys = [...rows].filter(([, v]) => v.from === uid || v.to === uid).map(([k]) => k);
-            for (let i = 0; i < keys.length; i += 128) await this.st.delete(keys.slice(i, i + 128));
-            const q = await this.st.list({ prefix: "q:" });
-            const qkeys = [...q].filter(([k, v]) => k.startsWith(`q:${uid}:`) || v.from === uid).map(([k]) => k);
-            for (let i = 0; i < qkeys.length; i += 128) await this.st.delete(qkeys.slice(i, i + 128));
-            return json({ ok: true }, 200, { "set-cookie": "ocx_session=; Path=/account/api; HttpOnly; Secure; SameSite=Strict; Max-Age=0" });
-        }
-        return json({ ok: false, msg: "not found" }, 404);
-    }
-
     // ---------- WebSocket ----------
     peers(uid) { return this.state.getWebSockets().filter(w => w.deserializeAttachment()?.uid === uid); }
     async webSocketMessage(ws, raw) {
@@ -474,40 +405,24 @@ export class Hub {
         // First registration: only public keys and the already-encrypted private vault reach the server.
         if (m.t === "register") {
             if (a?.uid) return send({ t: "err", msg: "already authenticated" });
-            const cfg = await this.cfg();
-            if (!cfg.allow_client_login)
-                return send({ t: "err", code: "client_login_disabled", web: cfg.allow_web_register, msg: "本服务器已关闭客户端登录与注册" });
-            if (!cfg.allow_client_register)
-                return send({ t: "err", code: "register_disabled", web: cfg.allow_web_register, msg: "本服务器已关闭客户端注册" });
-            const wait = await this.hit("reg:" + (a?.ip || "?"), cfg.register_max, cfg.register_window);
-            if (wait) return send({ t: "err", code: "rate_limited", msg: `注册过于频繁，请 ${wait} 秒后再试` });
-            const r = await this.createAccount(m, a?.ip || "?");
-            if (r.err) return send({ t: "err", msg: r.err });
-            return send({ t: "registered", uid: r.uid, acc: r.acc, nick: r.acc, bio: "" });
+            return send({ t: "err", code: "account_registration_disabled", web: true, msg: "账号由 Account 管理，请先注册主账号，再开通 OleanderChatX", register_url: "/register" });
         }
 
         if (m.t === "session_resume") {
-            if (!(await this.cfg()).allow_client_login)
-                return send({ t: "err", code: "client_login_disabled", msg: "本服务器已关闭客户端登录" });
-            const token = String(m.session ?? "");
-            const session = /^[0-9a-f]{64}$/.test(token) ? await this.st.get("session:" + token) : null;
+            if (!(await this.cfg()).allow_client_login) return send({ t: "err", code: "client_login_disabled", msg: "本服务器已关闭客户端登录" });
+            const token = String(m.session ?? ""), session = /^[0-9a-f]{64}$/.test(token) ? await this.st.get("session:" + token) : null;
             if (!session || session.exp < Date.now()) return send({ t: "err", code: "session_expired", msg: "登录会话已过期" });
-            let rec = await this.getAcc(session.acc), vault = rec?.vault;
-            if (session.source === "account") {
-                const current = await this.accountLookup("id", session.uid);
-                if (!current) return send({ t: "err", code: "session_expired", msg: "当前账号已失效或暂时无法验证" });
-                rec = { ...(rec || {}), ...current, source: "account" };
-                delete rec.vault;
-                const challengeResponse = await this.accountInternalRequest("POST", "/internal/oleander/v1/challenge", { acc: session.acc, ip: a?.ip || "?" });
-                const challenge = await challengeResponse?.json().catch(() => ({})) || {};
-                if (!challengeResponse.ok || challenge.uid !== session.uid || !challenge.vault) return send({ t: "err", code: "session_expired", msg: "当前账号保险库暂时无法读取" });
-                vault = challenge.vault;
-                await this.putAcc(session.acc, rec);
+            let rec = await this.getChatProfile(session.uid);
+            if (!rec && this.env.KV) {
+                const oldAcc = await this.env.KV.get("id:" + session.uid), legacy = oldAcc ? await this.env.KV.get("acc:" + oldAcc, "json") : null;
+                if (legacy?.uid === session.uid) rec = await this.ensureLegacyProfile(legacy);
             }
-            if (!rec || rec.uid !== session.uid) return send({ t: "err", code: "session_expired", msg: "登录会话已失效" });
-            const ackMode = Array.isArray(m.caps) && m.caps.includes("ack");
-            ws.serializeAttachment({ ip: a?.ip, acc: session.acc, uid: rec.uid, source: session.source || rec.source || "local", ack: ackMode, session: token });
-            send({ t: "ok", id: rec.uid, acc: session.acc, nick: rec.nick || session.acc, bio: rec.bio || "", ack: ackMode, session: token, edpk: rec.edpk, vault });
+            if (!rec || rec.acc !== session.acc) return send({ t: "err", code: "session_expired", msg: "OleanderChatX 功能未开通或会话已失效，请重新登录开通" });
+            const challenge = await this.accountChallenge(session.acc);
+            if (!challenge || challenge.uid !== session.uid || !challenge.vault) return send({ t: "err", code: "session_expired", msg: "Account 登录会话已失效，请重新登录" });
+            const vault = challenge.vault, ackMode = Array.isArray(m.caps) && m.caps.includes("ack");
+            ws.serializeAttachment({ ip: a?.ip, acc: session.acc, uid: rec.uid, ack: ackMode, session: token });
+            send({ t: "ok", id: rec.uid, acc: session.acc, nick: rec.nick || session.acc, bio: rec.bio || "", ack: ackMode, session: token, edpk: challenge.edpk, vault });
             const q = await this.st.list({ prefix: `q:${rec.uid}:` });
             for (const [key, v] of q) if (v.exp > Date.now()) send({ t: "msg", from: v.from, data: v.data, ts: v.ts, mid: v.mid || key.split(":").pop() });
             if (!ackMode) for (let i = 0, keys = [...q.keys()]; i < keys.length; i += 128) await this.st.delete(keys.slice(i, i + 128));
@@ -522,74 +437,43 @@ export class Hub {
         // Challenge-response login. The PIN is never sent to the server.
         if (m.t === "auth_start") {
             if (a?.uid) return send({ t: "err", msg: "already authenticated" });
-            const cfg = await this.cfg();
-            if (!cfg.allow_client_login)
-                return send({ t: "err", code: "client_login_disabled", msg: "本服务器已关闭客户端登录" });
-            const wait = await this.hit("login:" + (a?.ip || "?"), cfg.login_max, cfg.login_window);
+            if (!(await this.cfg()).allow_client_login) return send({ t: "err", code: "client_login_disabled", msg: "本服务器已关闭客户端登录" });
+            const cfg = await this.cfg(), wait = await this.hit("login:" + (a?.ip || "?"), cfg.login_max, cfg.login_window);
             if (wait) return send({ t: "err", code: "rate_limited", msg: `尝试登录过于频繁，请 ${wait} 秒后再试` });
             const acc = norm(m.acc);
-            let rec = null, source = "local";
-            if (ACC_RE.test(acc) && this.env.ACCOUNT?.fetch) {
-                try {
-                    const response = await this.accountInternalRequest("POST", "/internal/oleander/v1/challenge", { acc, ip: a?.ip || "?" });
-                    const challenge = await response?.json().catch(() => ({})) || {};
-                    if (response?.ok && challenge.found === true && challenge.acc === acc && challenge.nonce && challenge.edpk && challenge.vault) {
-                        rec = { uid: challenge.uid, acc, edpk: challenge.edpk, vault: challenge.vault, nick: acc, bio: "", source: "account" };
-                        source = "account";
-                        ws.serializeAttachment({ ip: a?.ip, pending: true, source, acc, nonce: challenge.nonce, accountChallenge: true, record: rec, expires: Date.now() + 60000 });
-                        send({ t: "challenge", acc, uid: rec.uid, nonce: challenge.nonce, edpk: rec.edpk, vault: rec.vault });
-                        return;
-                    }
-                } catch {}
-            }
-            rec = ACC_RE.test(acc) ? await this.getAcc(acc) : null;
-            if (rec && (!rec.edpk || !rec.vault)) rec = null;
-            const fake = !rec;
-            if (fake) rec = await this.fakeChallenge(acc);
-            const nonce = crypto.getRandomValues(new Uint8Array(32));
-            ws.serializeAttachment({ ip: a?.ip, pending: true, fake, source, acc, nonce: b64(nonce), record: rec, expires: Date.now() + 60000 });
-            send({ t: "challenge", acc, uid: rec.uid, nonce: b64(nonce), edpk: rec.edpk, vault: rec.vault });
+            if (!ACC_RE.test(acc) || !this.env.ACCOUNT?.fetch) return send({ t: "err", msg: "账号服务暂不可用" });
+            try {
+                let challenge = await this.accountChallenge(acc);
+                if (!challenge?.nonce || !challenge.edpk || !challenge.vault) return send({ t: "err", msg: "无法获取账号验证挑战" });
+                let profile = await this.getChatProfile(challenge.uid);
+                if (!profile && this.env.KV) {
+                    const legacy = await this.env.KV.get("acc:" + acc, "json");
+                    if (legacy?.uid === challenge.uid) profile = await this.ensureLegacyProfile(legacy);
+                }
+                if (!profile || profile.acc !== acc) return send({ t: "err", code: "service_not_enabled", web: true, msg: "请先登录网页并开通 OleanderChatX 功能" });
+                ws.serializeAttachment({ ip: a?.ip, pending: true, acc, nonce: challenge.nonce, record: challenge, expires: Date.now() + 60000 });
+                send({ t: "challenge", acc, uid: challenge.uid, nonce: challenge.nonce, edpk: challenge.edpk, vault: challenge.vault });
+            } catch { send({ t: "err", msg: "账号服务暂不可用" }); }
             return;
         }
         if (m.t === "auth_finish") {
-            if (!(await this.cfg()).allow_client_login)
-                return send({ t: "err", code: "client_login_disabled", msg: "本服务器已关闭客户端登录" });
+            if (!(await this.cfg()).allow_client_login) return send({ t: "err", code: "client_login_disabled", msg: "本服务器已关闭客户端登录" });
             if (!a?.pending || a.expires < Date.now()) return send({ t: "err", msg: "challenge expired" });
-            ws.serializeAttachment({ ip: a.ip });  // 挑战只能用一次：无论成败都作废
-            let rec = a.record, accountAuth = null;
-            if (a.accountChallenge && this.env.ACCOUNT?.fetch) {
-                try {
-                    const response = await this.env.ACCOUNT.fetch(new Request("https://account.internal/account/api/auth", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "ocx-account", origin: "https://account.internal" }, body: JSON.stringify({ acc: a.acc, nonce: a.nonce, signature: m.signature }) }));
-                    const result = await response.json().catch(() => ({}));
-                    if (response.ok && result.ok && result.uid) accountAuth = result;
-                } catch {}
+            ws.serializeAttachment({ ip: a.ip });
+            const accountAuth = await this.confirmAccountProof(a.acc, a.nonce, m.signature);
+            if (!accountAuth || accountAuth.uid !== a.record.uid) return send({ t: "err", msg: "身份验证失败" });
+            const identity = { uid: accountAuth.uid, acc: a.acc, edpk: a.record.edpk, nick: a.acc, bio: "" };
+            let rec = await this.getChatProfile(identity.uid);
+            if (!rec && this.env.KV) {
+                const legacy = await this.env.KV.get("acc:" + a.acc, "json");
+                if (legacy?.uid === identity.uid) rec = await this.ensureLegacyProfile(legacy);
             }
-            if (a.accountChallenge && !accountAuth) return send({ t: "err", msg: "当前账号验证失败，请重试" });
-            if (accountAuth) {
-                const latest = await this.accountLookup("name", a.acc);
-                rec = { ...a.record, ...(latest || {}), uid: accountAuth.uid, acc: a.acc, source: "account", account_checked_at: Date.now() };
-                delete rec.vault;
-                await this.putAcc(a.acc, rec); await this.st.put("id:" + rec.uid, a.acc);
-            } else {
-                if (a.fake) return send({ t: "err", msg: "身份验证失败" });
-                rec = await this.getAcc(a.acc);
-                if (!rec) return send({ t: "err", msg: "身份验证失败" });
-                try {
-                    const key = await crypto.subtle.importKey("raw", un64(rec.edpk), { name: "Ed25519" }, false, ["verify"]);
-                    const sig = un64(m.signature);
-                    // 新客户端签域分隔消息；旧客户端签裸 nonce，保持协议兼容
-                    const ctx = enc.encode(`ocx-auth-v1|${a.acc}|${a.nonce}`);
-                    const ok = await crypto.subtle.verify("Ed25519", key, sig, ctx) || await crypto.subtle.verify("Ed25519", key, sig, un64(a.nonce));
-                    if (!ok) return send({ t: "err", msg: "身份验证失败" });
-                } catch { return send({ t: "err", msg: "身份验证失败" }); }
-            }
-            // 客户端声明支持投递回执（caps 含 "ack"）：消息要等客户端确认收到才从队列删除；
-            // 旧客户端不会回执，保持原来"发完即删"的行为。
+            if (!rec || rec.acc !== identity.acc) return send({ t: "err", code: "service_not_enabled", web: true, msg: "请先登录网页并开通 OleanderChatX 功能" });
             const ackMode = Array.isArray(m.caps) && m.caps.includes("ack");
             const session = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, "0")).join("");
-            await this.st.put("session:" + session, { uid: rec.uid, acc: a.acc, source: rec.source || a.source || "local", exp: Date.now() + 30 * DAY });
-            if (!(await this.st.getAlarm())) await this.st.setAlarm(Date.now() + HOUR);
-            ws.serializeAttachment({ ip: a.ip, acc: a.acc, uid: rec.uid, source: rec.source || "local", ack: ackMode, session });
+            await this.st.put("session:" + session, { uid: rec.uid, acc: a.acc, exp: Date.now() + 30 * DAY });
+            if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + HOUR);
+            ws.serializeAttachment({ ip: a.ip, acc: a.acc, uid: rec.uid, ack: ackMode, session });
             send({ t: "ok", id: rec.uid, acc: a.acc, nick: rec.nick || a.acc, bio: rec.bio || "", ack: ackMode, session });
             const q = await this.st.list({ prefix: `q:${rec.uid}:` });
             for (const [key, v] of q) {
@@ -615,33 +499,11 @@ export class Hub {
         }
         if (!a?.uid) return send({ t: "err", msg: "authenticate first" });
 
-        if (m.t === "vault_update") {
-            const rec = await this.getAcc(a.acc), c = checkRegistration({ acc: a.acc, edpk: rec?.edpk, vault: m.vault });
-            if (!rec || c.err) return send({ t: "err", msg: "保险库格式错误" });
-            if (rec.source === "account") {
-                const response = await this.accountInternalRequest("POST", `/internal/oleander/v1/accounts/id/${a.uid}/vault`, { acc: a.acc, vault: c.vault });
-                if (!response?.ok) return send({ t: "err", msg: "当前账号保险库更新失败" });
-            }
-            if (rec.source !== "account") rec.vault = c.vault;
-            await this.putAcc(a.acc, rec); await this.revokeSessions(a.uid); return send({ t: "vault_updated" });
-        }
+        if (m.t === "vault_update") return send({ t: "err", msg: "加密口令与密钥保险库由 Account 主账号管理，请在 Account 账号页修改" });
         if (m.t === "account_delete") {
-            if (a.source === "account") {
-                const response = await this.accountInternalRequest("DELETE", `/internal/oleander/v1/accounts/id/${a.uid}`);
-                if (!response?.ok) return send({ t: "err", msg: "当前账号删除失败" });
-            }
-            await this.revokeSessions(a.uid);
-            await this.st.delete([`acc:${a.acc}`, `id:${a.uid}`, `contacts:${a.uid}`, `contacts_rev:${a.uid}`]);
-            if (this.env.KV) { await this.env.KV.delete(`acc:${a.acc}`); await this.env.KV.delete(`id:${a.uid}`); }
-            const rows = await this.st.list({ prefix: "friend:" });
-            const keys = [...rows].filter(([, v]) => v.from === a.uid || v.to === a.uid).map(([k]) => k);
-            for (let i = 0; i < keys.length; i += 128) await this.st.delete(keys.slice(i, i + 128));
-            const q = await this.st.list({ prefix: "q:" });
-            const qkeys = [...q].filter(([k, v]) => k.startsWith(`q:${a.uid}:`) || v.from === a.uid).map(([k]) => k);
-            for (let i = 0; i < qkeys.length; i += 128) await this.st.delete(qkeys.slice(i, i + 128));
+            const removed = await this.removeChatProfile(a.uid);
             ws.serializeAttachment({ ip: a.ip });
-            send({ t: "deleted" });
-            for (const peer of this.peers(a.uid)) { try { peer.close(1000, "account deleted"); } catch {} }
+            send({ t: removed ? "deleted" : "service_not_enabled", scope: "oleander-chat-x" });
             return;
         }
         if (m.t === "contacts_get") {
@@ -690,21 +552,18 @@ export class Hub {
         if (m.t === "prof") {
             // 只能读写自己的资料：服务器不提供按账号 / UID 查询别人的目录（也就不能被用来枚举账号）
             if (m.acc !== undefined || m.id !== undefined) return send({ t: "err", msg: "服务器不提供账号查询" });
-            const rec = await this.getAcc(a.acc);
-            if (!rec) return send({ t: "err", msg: "账号不存在" });
+            const rec = await this.getChatProfile(a.uid);
+            if (!rec || rec.acc !== a.acc) return send({ t: "err", msg: "OleanderChatX 功能未开通" });
+            const prior = rec.acc;
             if (m.nick !== undefined) rec.nick = String(m.nick).trim().slice(0, 32);
             if (m.bio !== undefined) rec.bio = String(m.bio).trim().slice(0, 200);
-            if (rec.source === "account") {
-                const response = await this.accountInternalRequest("POST", `/internal/oleander/v1/accounts/id/${a.uid}/profile`, { acc: a.acc, nick: rec.nick, bio: rec.bio });
-                if (!response?.ok) return send({ t: "err", msg: "当前账号资料更新失败" });
-            }
-            await this.putAcc(a.acc, rec);
+            await this.saveChatProfile(rec, prior);
             return send({ t: "prof", acc: a.acc, id: a.uid, nick: rec.nick || a.acc, bio: rec.bio || "" });
         }
 
         if (m.t === "msg") {
             const to = String(m.to ?? "");
-            if (!(await this.getAccById(to))) return send({ t: "err", msg: "unknown id" });
+            if (!(await this.getChatProfile(to))) return send({ t: "err", msg: "unknown id" });
             if (m.data == null || JSON.stringify(m.data).length > 8000) return send({ t: "err", msg: "bad data" });
             const ts = Date.now(), mid = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
             const out = JSON.stringify({ t: "msg", from: a.uid, data: m.data, ts, mid });
@@ -743,7 +602,7 @@ export class Hub {
             if (!to || !/^[0-9a-f]{16}$/.test(fid) || !kinds.includes(k)) return send({ t: "ferr", rid, msg: "bad file frame" });
             if (typeof m.data === "string" && m.data.length > 20000 || JSON.stringify(m).length > 22000)
                 return send({ t: "ferr", rid, msg: "file frame too big" });
-            if (!(await this.getAccById(to))) return send({ t: "ferr", rid, msg: "unknown id" });
+            if (!(await this.getChatProfile(to))) return send({ t: "ferr", rid, msg: "unknown id" });
             const ps = this.peers(to);
             if (!ps.length) {
                 if (k === "hello" || k === "end") return send({ t: "ferr", rid, msg: "对方不在线，文件直传需要双方在线" });

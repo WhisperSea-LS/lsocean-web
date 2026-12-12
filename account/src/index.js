@@ -75,7 +75,7 @@ export class Hub {
         if(req.method==="GET"&&(p==="/"||p==="/account"))return page(accountPage(),CSP_ACCOUNT);
         if(req.method==="GET"&&p==="/register")return page(registerPage(),CSP_REGISTER);
         if(p==="/.well-known/oauth-authorization-server"&&req.method==="GET")return json({issuer:url.origin,authorization_endpoint:url.origin+"/oauth/authorize",token_endpoint:url.origin+"/oauth/token",userinfo_endpoint:url.origin+"/oauth/userinfo",response_types_supported:["code"],grant_types_supported:["authorization_code","refresh_token"],code_challenge_methods_supported:["S256"],scopes_supported:["profile","vault"],token_endpoint_auth_methods_supported:["none"]});
-        if((p.startsWith("/internal/oleander/v1/accounts/")||p==="/internal/oleander/v1/challenge"||p==="/internal/oleander/v1/register")&&["GET","POST","DELETE"].includes(req.method))return this.internalOleanderAccount(req,p);
+
         if(p==="/internal/session"&&req.method==="GET")return this.internalSession(req);
         if(p==="/oauth/authorize"&&req.method==="GET")return this.oauthAuthorize(req,url);
         if(p==="/oauth/consent"&&req.method==="POST")return this.oauthConsent(req,readJson);
@@ -206,36 +206,6 @@ export class Hub {
     async sessionCookie(uid,exp) {const key=await this.sessionKey(),token=`${uid}.${exp}`,sig=[...new Uint8Array(await crypto.subtle.sign("HMAC",key,enc.encode(token)))].map(x=>x.toString(16).padStart(2,"0")).join("");return `ocx_session=${token}.${sig}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=28800`;}
     async rotateSessionKey() { await this.st.put("account_session_key",b64(crypto.getRandomValues(new Uint8Array(32)))); }
     async sessionUid(req) {const m=/(?:^|;\s*)ocx_session=([0-9a-f]{16})\.(\d+)\.([0-9a-f]{64})(?:;|$)/.exec(req.headers.get("cookie")||"");if(!m||Number(m[2])<Date.now())return null;const key=await this.sessionKey(),sig=Uint8Array.from(m[3].match(/../g),x=>parseInt(x,16));return await crypto.subtle.verify("HMAC",key,sig,enc.encode(`${m[1]}.${m[2]}`))?m[1]:null;}
-    async internalOleanderAccount(req,p) {
-        const secret=String(this.env.OLEANDER_INTERNAL_API_SECRET||""),timestamp=req.headers.get("x-oleander-timestamp")||"",signature=req.headers.get("x-oleander-signature")||"";
-        if(secret.length<32||!/^[0-9]{13}$/.test(timestamp)||Math.abs(Date.now()-Number(timestamp))>30000||!/^[a-f0-9]{64}$/.test(signature))return json({error:"unauthorized"},401);
-        let bodyText="",body={};
-        if(req.method==="POST"){bodyText=await req.text();if(bodyText.length>8192)return json({error:"bad_request"},400);try{body=JSON.parse(bodyText);}catch{return json({error:"bad_request"},400);}}
-        const digest=req.method==="POST"?[...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(bodyText)))].map(x=>x.toString(16).padStart(2,"0")).join(""):"";
-        const canonical=req.method+"\n"+p+"\n"+timestamp+(req.method==="POST"?"\n"+digest:"");
-        const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
-        const expected=new Uint8Array(await crypto.subtle.sign("HMAC",key,enc.encode(canonical)));
-        const actual=Uint8Array.from(signature.match(/../g),x=>parseInt(x,16));let diff=0;for(let i=0;i<expected.length;i++)diff|=expected[i]^actual[i];if(diff)return json({error:"unauthorized"},401);
-        const challengePath=p==="/internal/oleander/v1/challenge",registerPath=p==="/internal/oleander/v1/register",profilePath=p.match(/^\/internal\/oleander\/v1\/accounts\/id\/([0-9a-f]{16})\/profile$/),vaultPath=p.match(/^\/internal\/oleander\/v1\/accounts\/id\/([0-9a-f]{16})\/vault$/),byId=p.match(/^\/internal\/oleander\/v1\/accounts\/id\/([0-9a-f]{16})$/),byName=p.match(/^\/internal\/oleander\/v1\/accounts\/name\/([a-z0-9_.-]{3,64})$/);
-        if(req.method==="POST"){
-            if(challengePath){const acc=norm(body.acc),ip=String(body.ip||"?").slice(0,80);if(!ACC_RE.test(acc))return json({error:"bad_request"},400);const cfg=await this.cfg(),wait=await this.hit("web-login:"+ip,cfg.login_max,cfg.login_window);if(wait)return json({ok:false,msg:`尝试登录过于频繁，请 ${wait} 秒后再试`},429,{"retry-after":String(wait)});let rec=await this.getAcc(acc),fake=!rec;if(!rec||!rec.edpk||!rec.vault)rec=await this.fakeChallenge(acc);const nonce=b64(crypto.getRandomValues(new Uint8Array(32))),exp=Date.now()+60000;await this.st.put(`http_challenge:${nonce}`,{acc,uid:rec.uid,nonce,fake,exp});if(!(await this.st.getAlarm()))await this.st.setAlarm(Date.now()+HOUR);return json({acc,uid:rec.uid,edpk:rec.edpk,vault:rec.vault,nonce,found:!fake});}
-            if(registerPath){const cfg=await this.cfg();if(!cfg.allow_web_register)return json({ok:false,msg:"本服务器已关闭注册"},403);const ip=String(body.ip||"?").slice(0,80),wait=await this.hit("reg:"+ip,cfg.register_max,cfg.register_window);if(wait)return json({ok:false,msg:`注册过于频繁，请 ${wait} 秒后再试`},429,{"retry-after":String(wait)});const result=await this.createAccount(body);if(result.err)return json({ok:false,msg:result.err},result.err==="账号已存在"?409:400);return json({ok:true,uid:result.uid,acc:result.acc});}
-            if(profilePath){const acc=await this.getAccById(profilePath[1]),rec=acc&&await this.getAcc(acc);if(!rec||norm(body.acc)!==acc)return json({error:"not_found"},404);rec.nick=String(body.nick??rec.nick??acc).trim().slice(0,32);rec.bio=String(body.bio??rec.bio??"").trim().slice(0,200);await this.putAcc(acc,rec);return json({ok:true,nick:rec.nick,bio:rec.bio});}
-            if(!vaultPath)return json({error:"not_found"},404);
-            const acc=await this.getAccById(vaultPath[1]),rec=acc&&await this.getAcc(acc);
-            if(!rec||norm(body.acc)!==acc)return json({error:"not_found"},404);
-            const checked=checkRegistration({acc,edpk:rec.edpk,vault:body.vault});if(checked.err)return json({error:"invalid_vault"},400);
-            rec.vault=checked.vault;await this.putAcc(acc,rec);await this.rotateSessionKey();return json({ok:true});
-        }
-        let acc=byId?await this.getAccById(byId[1]):byName?byName[1]:null;
-        const rec=acc&&await this.getAcc(acc);if(!rec)return json({error:"not_found"},404);
-        if(req.method==="DELETE"){
-            await this.st.delete(["acc:"+acc,"id:"+rec.uid]);
-            for(const prefix of ["oauth_token:","oauth_refresh:","oauth_code:","oauth_tx:"]){const rows=await this.st.list({prefix}),keys=[...rows].filter(([,v])=>v.uid===rec.uid).map(([k])=>k);for(let i=0;i<keys.length;i+=128)await this.st.delete(keys.slice(i,i+128));}
-            return json({ok:true});
-        }
-        return json({acc,uid:rec.uid,edpk:rec.edpk,nick:rec.nick||acc,bio:rec.bio||""},200,{"cache-control":"no-store"});
-    }
     async internalSession(req) {
         const m=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.get("authorization")||"");if(!m)return json({error:"unauthorized"},401,{"cache-control":"no-store"});
         const token=await this.st.get("oauth_token:"+m[1]);if(!token||token.exp<Date.now())return json({error:"unauthorized"},401,{"cache-control":"no-store"});
