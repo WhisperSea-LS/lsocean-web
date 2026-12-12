@@ -1,6 +1,6 @@
 # LsOcean Web 套件
 
-一套以 **Cloudflare Workers** 为主的 Web 项目组合：账号通行证（OAuth 2.0 身份中心）、OAuth 客户端注册表（开发者控制台）、作业提交系统、OleanderChatX 聊天 Worker，以及独立的静态有声书页面。业务 Worker 通过 Service Binding 和 OAuth 授权码流程（PKCE `S256`）连接账号服务，数据分别保存在 Durable Objects（SQLite）与 KV 中。
+一套以 **Cloudflare Workers** 为主的 Web 项目组合：账号通行证（OAuth 2.0 身份中心）、OAuth 客户端注册表（开发者控制台）、作业提交系统、OleanderChatX 聊天 Worker 及 Flutter Web 客户端，以及独立的静态有声书页面。业务 Worker 通过 Service Binding 和 OAuth 授权码流程（PKCE `S256`）连接账号服务，数据分别保存在 Durable Objects（SQLite）与 KV 中。
 
 ## 目录组成
 
@@ -10,6 +10,7 @@
 | [`development/`](development/) | **OAuth 应用管理控制台**：用户登录后创建、修改、禁用/删除自己的 OAuth 客户端 | Worker + Durable Object `OAuthRegistry`（SQLite） | `https://development.lsocean.us.ci` |
 | [`homework/`](homework/) | **作业提交系统**：学生绑定班级/姓名/学号后提交作业，支持小组、截止时间、补交凭证与多种对象存储 | Worker + KV `GROUP_KV` + Durable Object `GroupDO` | `https://homework.lsocean.us.ci` |
 | [`oleander-chat-x/`](oleander-chat-x/) | **OleanderChatX Worker**：兼容旧聊天协议；Account 主账号下单独开通聊天功能 | Worker + Durable Object `Hub`（SQLite） | 自行配置 |
+| [`chat/`](chat/) | **OleanderChatX Flutter Web 客户端**：纯静态资源，Flutter Web 构建产物 | Cloudflare Workers Static Assets | 与 oleander-chat-x Worker 配合使用，或单独绑定子域 |
 | [`audio-novel/`](audio-novel/) | 静态有声书页面与 MP3 章节 | Cloudflare Workers Static Assets | `https://audio.novel.lsocean.us.ci` |
 | [`www/`](www/) | LsOcean 品牌首页：根域名永久跳转，www 提供首页 | Worker + Workers Static Assets | `https://www.lsocean.us.ci`（`https://lsocean.us.ci` 跳转至此） |
 
@@ -79,6 +80,9 @@ new_web/
 │   ├── README.md            # 聊天 Worker 部署与 Account OAuth 接入说明
 │   ├── wrangler.toml        # Worker、Hub DO 与 Account Service Binding
 │   └── src/                 # 兼容 Worker、OAuth 网页入口
+├── chat/
+│   ├── wrangler.jsonc       # 纯静态资源托管，无 Worker 逻辑
+│   └── public/              # Flutter Web 构建产物（main.dart.js、manifest.json、icons/、splash/ 等）
 ├── audio-novel/
 │   ├── README.md            # 有声书页面配置与部署说明
 │   ├── wrangler.jsonc       # Workers Static Assets 配置
@@ -343,7 +347,7 @@ account 无法通过 `DEVELOPMENT` Service Binding 查询到客户端：检查 a
 
 ## 站点图标
 
-根目录的 `icon.png` 是统一图标源文件；部署资源分别复制在 `account/public/`、`development/public/`、`homework/public/` 和 `audio-novel/public/`，页面均通过 `/icon.png` 设置 favicon。更新图标时同步替换这四份副本，再部署对应 Worker。
+根目录的 `icon.png` 是统一图标源文件；部署资源分别复制在 `account/public/`、`development/public/`、`homework/public/`、`oleander-chat-x/public/` 和 `audio-novel/public/`，页面均通过 `/icon.png` 设置 favicon。`chat/` 为 Flutter Web 构建产物，图标由 Flutter 生成。
 
 ## 静态有声书部署
 
@@ -355,6 +359,25 @@ npx wrangler deploy
 ```
 
 部署后按需绑定自有域名。章节标题与 MP3 路径在 `public/index.html` 的 `chapters` 数组配置；音频文件放在 `public/audio/`。页面支持手动切换深浅色，并跟随浏览器系统主题；用户选择保存在当前站点的浏览器本地存储中。
+
+## OleanderChatX Flutter Web 客户端部署
+
+`chat/` 是 OleanderChatX 的 Flutter Web 前端静态资源，与 `oleander-chat-x/` Worker 后端配合使用。它没有 Worker 逻辑，只托管 `public/` 下的 Flutter Web 构建产物。
+
+在该目录执行：
+
+```sh
+cd chat
+npx wrangler deploy
+```
+
+首次部署后可绑定自定义域名（例如 `chat.lsocean.us.ci`）。`wrangler.jsonc` 将 `public/` 指定为静态资源目录。本地预览：
+
+```sh
+npx wrangler dev
+```
+
+Flutter Web 构建时使用 `flutter build web`，产出文件放入 `public/` 后即可部署。客户端需要在 WebSocket 连接时指向 oleander-chat-x Worker 的 WebSocket 端点，以及 OAuth 授权端点使用 oleander-chat-x Worker 的 OAuth 流程。
 
 ## 延伸文档
 

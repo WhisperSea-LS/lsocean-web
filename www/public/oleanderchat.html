@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1415" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4faf9" media="(prefers-color-scheme: light)">
+  <meta name="description" content="OleanderChatX 介绍、服务开通、客户端下载（含加速镜像）与 Web 版入口。">
+  <link rel="icon" type="image/png" href="/icon.png">
+  <title>OleanderChatX · LsOcean 私密聊天</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("lsocean-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --md-sys-color-background: #0e1415;
+      --md-sys-color-surface: #0e1415;
+      --md-sys-color-surface-container-lowest: #090f10;
+      --md-sys-color-surface-container-low: #161d1e;
+      --md-sys-color-surface-container: #1b2324;
+      --md-sys-color-surface-container-high: #252d2f;
+      --md-sys-color-surface-container-highest: #30383a;
+      --md-sys-color-on-surface: #dee4e4;
+      --md-sys-color-on-surface-variant: #9eb0b3;
+      --md-sys-color-outline: #6c7d80;
+      --md-sys-color-outline-variant: #374547;
+      --md-sys-color-primary: #72dbd0;
+      --md-sys-color-on-primary: #003732;
+      --md-sys-color-primary-container: #144f49;
+      --md-sys-color-on-primary-container: #b0f2ea;
+      --md-sys-color-secondary: #b1ccc8;
+      --md-sys-color-secondary-container: #2c4340;
+      --md-sys-color-on-secondary-container: #cde8e4;
+      --md-sys-color-tertiary: #eab8d3;
+      --md-sys-color-on-tertiary: #361227;
+      --md-sys-color-tertiary-container: #563247;
+      --md-sys-color-on-tertiary-container: #ffd8ec;
+      --md-sys-color-chat-container: #263f5c;
+      --md-sys-color-on-chat-container: #d6e6ff;
+
+      --md-sys-shape-corner-small: 12px;
+      --md-sys-shape-corner-medium: 16px;
+      --md-sys-shape-corner-large: 24px;
+      --md-sys-shape-corner-extra-large: 28px;
+      --md-sys-shape-corner-full: 9999px;
+
+      --md-sys-motion-spring: cubic-bezier(0.2, 0.9, 0.25, 1);
+      --md-sys-motion-standard: cubic-bezier(0.2, 0, 0, 1);
+
+      font-family: "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Inter", system-ui, -apple-system, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    :root[data-theme="dark"] { color-scheme: dark; }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --md-sys-color-background: #f4faf9;
+      --md-sys-color-surface: #f4faf9;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #ecf3f2;
+      --md-sys-color-surface-container: #e6eeed;
+      --md-sys-color-surface-container-high: #dfe8e7;
+      --md-sys-color-surface-container-highest: #d8e2e1;
+      --md-sys-color-on-surface: #161d1e;
+      --md-sys-color-on-surface-variant: #445355;
+      --md-sys-color-outline: #708082;
+      --md-sys-color-outline-variant: #c4d2d1;
+      --md-sys-color-primary: #006a61;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #9cf2e6;
+      --md-sys-color-on-primary-container: #00201d;
+      --md-sys-color-secondary: #4a6360;
+      --md-sys-color-secondary-container: #cde8e4;
+      --md-sys-color-on-secondary-container: #06201d;
+      --md-sys-color-tertiary: #794964;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #ffd8ec;
+      --md-sys-color-on-tertiary-container: #2e0d20;
+      --md-sys-color-chat-container: #d6e6ff;
+      --md-sys-color-on-chat-container: #092038;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --md-sys-color-background: #f4faf9;
+        --md-sys-color-surface: #f4faf9;
+        --md-sys-color-surface-container-lowest: #ffffff;
+        --md-sys-color-surface-container-low: #ecf3f2;
+        --md-sys-color-surface-container: #e6eeed;
+        --md-sys-color-surface-container-high: #dfe8e7;
+        --md-sys-color-surface-container-highest: #d8e2e1;
+        --md-sys-color-on-surface: #161d1e;
+        --md-sys-color-on-surface-variant: #445355;
+        --md-sys-color-outline: #708082;
+        --md-sys-color-outline-variant: #c4d2d1;
+        --md-sys-color-primary: #006a61;
+        --md-sys-color-on-primary: #ffffff;
+        --md-sys-color-primary-container: #9cf2e6;
+        --md-sys-color-on-primary-container: #00201d;
+        --md-sys-color-secondary: #4a6360;
+        --md-sys-color-secondary-container: #cde8e4;
+        --md-sys-color-on-secondary-container: #06201d;
+        --md-sys-color-tertiary: #794964;
+        --md-sys-color-on-tertiary: #ffffff;
+        --md-sys-color-tertiary-container: #ffd8ec;
+        --md-sys-color-on-tertiary-container: #2e0d20;
+        --md-sys-color-chat-container: #d6e6ff;
+        --md-sys-color-on-chat-container: #092038;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--md-sys-color-background);
+      color: var(--md-sys-color-on-surface);
+      line-height: 1.6;
+    }
+    a { color: inherit; }
+
+    .page {
+      width: min(1160px, calc(100% - 40px));
+      margin: 0 auto;
+      padding-bottom: 32px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px 6px 6px;
+      border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-surface-container-low);
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      transition: background 180ms var(--md-sys-motion-standard);
+    }
+    .brand:hover { background: var(--md-sys-color-surface-container-high); }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--md-sys-shape-corner-full);
+      display: block;
+    }
+    .brand span { font-size: 14px; }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav a, .theme-toggle {
+      padding: 9px 16px;
+      border-radius: var(--md-sys-shape-corner-full);
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background 180ms var(--md-sys-motion-standard), color 180ms var(--md-sys-motion-standard), border-radius 180ms var(--md-sys-motion-spring);
+    }
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background: var(--md-sys-color-surface-container-low);
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .theme-toggle svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav a:hover, .theme-toggle:hover {
+      background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface);
+    }
+    .nav .nav-cta {
+      margin-left: 6px;
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      font-weight: 600;
+    }
+    .nav .nav-cta:hover {
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      filter: brightness(1.06);
+    }
+
+    .hero {
+      margin-top: 12px;
+      padding: clamp(32px, 5vw, 56px) clamp(24px, 5vw, 52px);
+      border-radius: 36px;
+      background: var(--md-sys-color-surface-container-low);
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+      gap: 28px;
+      align-items: center;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--md-sys-shape-corner-small);
+      background: var(--md-sys-color-chat-container);
+      color: var(--md-sys-color-on-chat-container);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .hero-badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    h1 {
+      margin: 18px 0 14px;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    h1 span { color: var(--md-sys-color-primary); }
+    .intro {
+      max-width: 580px;
+      margin: 0;
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 16px;
+      line-height: 1.75;
+    }
+    .hero-meta {
+      display: grid;
+      gap: 12px;
+    }
+    .meta-tile {
+      padding: 18px 20px;
+      border-radius: var(--md-sys-shape-corner-large);
+      background: var(--md-sys-color-surface-container);
+    }
+    .meta-tile strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .meta-tile span {
+      display: block;
+      font-size: 13px;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .section {
+      margin-top: 28px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 18px;
+      padding: 0 4px;
+    }
+    .section-kicker {
+      margin: 0 0 4px;
+      color: var(--md-sys-color-primary);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+    .section-note {
+      margin: 0;
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 14px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .feature-card {
+      padding: 22px;
+      border-radius: var(--md-sys-shape-corner-large);
+      background: var(--md-sys-color-surface-container);
+    }
+    .feature-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .feature-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--md-sys-color-on-surface-variant);
+      line-height: 1.65;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .action-panel {
+      padding: 26px;
+      border-radius: var(--md-sys-shape-corner-extra-large);
+      background: var(--md-sys-color-surface-container);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-activate { grid-column: span 4; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+    .panel-activate p { color: var(--md-sys-color-on-primary-container); opacity: 0.88; }
+    .panel-client { grid-column: span 5; }
+    .panel-web { grid-column: span 3; background: var(--md-sys-color-chat-container); color: var(--md-sys-color-on-chat-container); }
+    .panel-web p { color: var(--md-sys-color-on-chat-container); opacity: 0.88; }
+
+    .step-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 4px 12px;
+      border-radius: var(--md-sys-shape-corner-full);
+      background: rgba(128, 128, 128, 0.16);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .action-panel h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .action-panel p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--md-sys-shape-corner-full);
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 180ms var(--md-sys-motion-spring), filter 180ms var(--md-sys-motion-standard), border-radius 180ms var(--md-sys-motion-spring);
+    }
+    .button:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .button:active { transform: translateY(0); border-radius: var(--md-sys-shape-corner-medium); }
+    .button.primary {
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+    }
+    .button.tonal {
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+    }
+    .button.outline {
+      background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface);
+      border: 1px solid var(--md-sys-color-outline-variant);
+    }
+    .button.chat {
+      background: var(--md-sys-color-surface-container-lowest);
+      color: var(--md-sys-color-on-surface);
+    }
+    .mirror-note {
+      font-size: 12px;
+      color: var(--md-sys-color-on-surface-variant);
+      margin-top: 2px;
+    }
+
+    .footer {
+      padding: 24px 8px 8px;
+      border-top: 1px solid var(--md-sys-color-outline-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 13px;
+    }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .footer a { color: inherit; text-decoration: none; }
+    .footer a:hover { color: var(--md-sys-color-primary); }
+
+    :focus-visible {
+      outline: 2px solid var(--md-sys-color-primary);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+      .panel-activate, .panel-client, .panel-web { grid-column: span 12; }
+    }
+    @media (max-width: 680px) {
+      .page { width: calc(100% - 28px); }
+      .topbar { flex-wrap: wrap; gap: 10px; }
+      .nav { width: 100%; justify-content: flex-start; gap: 6px; }
+      .nav a, .theme-toggle { padding: 7px 12px; font-size: 13px; }
+      .nav .nav-cta { margin-left: auto; }
+      .hero { border-radius: 28px; padding: 26px 20px; }
+      .section-head { flex-direction: column; align-items: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="LsOcean 首页">
+        <img src="/icon.png" width="34" height="34" alt="">
+        <span>LSOCEAN</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="/">返回首页</a>
+        <a href="#features">功能介绍</a>
+        <a href="#get-started">开始使用</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换深浅色模式"></button>
+        <a class="nav-cta" href="https://account.lsocean.us.ci/">账号通行证 ↗</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <span class="hero-badge"><span class="hero-badge-dot" aria-hidden="true"></span>OLEANDER-CHAT-X · 私密聊天</span>
+          <h1>轻量、安全的<br><span>OleanderChatX。</span></h1>
+          <p class="intro">OleanderChatX 是接入 LsOcean 统一通行证的实时私密聊天软件。支持好友申请、离线消息暂存、WebSocket 实时通信与客户端会话恢复，你的主账号密钥与身份始终由 Account 统一守护。</p>
+        </div>
+        <div class="hero-meta">
+          <div class="meta-tile">
+            <strong>Account 统一身份</strong>
+            <span>沿用同一账号名、口令与 Ed25519 密钥校验，无需重复注册主账号。</span>
+          </div>
+          <div class="meta-tile">
+            <strong>独立聊天空间</strong>
+            <span>在聊天门户确认开通后才会创建聊天资料；昵称、好友与会话数据彼此独立。</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">软件特性</p>
+            <h2>为什么选择 OleanderChatX</h2>
+          </div>
+          <p class="section-note">面向桌面、移动端与浏览器的统一聊天体验。</p>
+        </div>
+        <div class="features-grid">
+          <div class="feature-card">
+            <h3>Challenge-Response 鉴权</h3>
+            <p>客户端通过 Ed25519 密钥与服务端进行质询验证，密码与私钥 Vault 始终留在 Account 主账号体系中。</p>
+          </div>
+          <div class="feature-card">
+            <h3>好友与离线消息</h3>
+            <p>支持发送与处理好友申请、建立私密会话，好友离线期间的消息也会可靠保存并在上线后同步。</p>
+          </div>
+          <div class="feature-card">
+            <h3>多端同步与恢复</h3>
+            <p>提供 Android 与 Linux 原生客户端以及 Web 网页版，支持客户端会话恢复，随时随地保持联系。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="get-started">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">快速上手</p>
+            <h2>开通、下载与立即聊天</h2>
+          </div>
+          <p class="section-note">首次使用请先开通服务，再选择客户端或 Web 版登录。</p>
+        </div>
+
+        <div class="actions-grid">
+          <section class="action-panel panel-activate">
+            <span class="step-tag">01 · 开通服务</span>
+            <h3>开通 OleanderChatX</h3>
+            <p>使用 LsOcean 通行证登录聊天管理门户并授权开通，即可在聊天节点初始化你的个人聊天资料。</p>
+            <div class="btn-group">
+              <a class="button primary" href="https://oleander-chat-x.lsocean.us.ci/">前往开通服务 ↗</a>
+            </div>
+          </section>
+
+          <section class="action-panel panel-client">
+            <span class="step-tag">02 · 安装客户端</span>
+            <h3>下载原生客户端</h3>
+            <p>提供 Android APK 与 Linux 压缩包；国内网络环境推荐使用加速镜像节点下载。</p>
+            <div class="btn-group">
+              <div class="btn-row">
+                <a class="button tonal" href="https://cdn.gh-proxy.org/https://github.com/WhisperSea-LS/OleanderChatX/releases/latest/download/android.apk" target="_blank" rel="noopener noreferrer">Android 加速下载 ↓</a>
+                <a class="button outline" href="https://github.com/WhisperSea-LS/OleanderChatX/releases/latest/download/android.apk" target="_blank" rel="noopener noreferrer">Android 原站 ↓</a>
+              </div>
+              <div class="btn-row">
+                <a class="button tonal" href="https://cdn.gh-proxy.org/https://github.com/WhisperSea-LS/OleanderChatX/releases/latest/download/linux.tar.gz" target="_blank" rel="noopener noreferrer">Linux 加速下载 ↓</a>
+                <a class="button outline" href="https://github.com/WhisperSea-LS/OleanderChatX/releases/latest/download/linux.tar.gz" target="_blank" rel="noopener noreferrer">Linux 原站 ↓</a>
+              </div>
+              <span class="mirror-note">加速镜像由 cdn.gh-proxy.org 提供反代支持</span>
+            </div>
+          </section>
+
+          <section class="action-panel panel-web">
+            <span class="step-tag">03 · Web 版</span>
+            <h3>浏览器直接使用</h3>
+            <p>无需安装任何软件包，打开浏览器即可登录并开始聊天。</p>
+            <div class="btn-group">
+              <a class="button chat" href="https://chat.lsocean.us.ci/">打开 Web 版 ↗</a>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>© 2026 LsOcean · OleanderChatX</span>
+      <span>客户端开源仓库：<a href="https://github.com/WhisperSea-LS/OleanderChatX" target="_blank" rel="noopener noreferrer">GitHub</a></span>
+      <div class="footer-links">
+        <a href="/">LsOcean 首页</a>
+        <a href="https://oleander-chat-x.lsocean.us.ci/">服务门户</a>
+        <a href="https://chat.lsocean.us.ci/">Web 版</a>
+      </div>
+    </footer>
+  </div>
+  <script>
+    (() => {
+      const btn = document.getElementById("theme-toggle");
+      if (!btn) return;
+      const mq = window.matchMedia("(prefers-color-scheme: light)");
+      const getTheme = () => {
+        const t = document.documentElement.dataset.theme;
+        if (t === "light" || t === "dark") return t;
+        return mq.matches ? "light" : "dark";
+      };
+      const render = () => {
+        const isLight = getTheme() === "light";
+        btn.innerHTML = isLight
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path></svg><span>深色</span>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><span>浅色</span>';
+        btn.setAttribute("aria-pressed", String(isLight));
+      };
+      btn.addEventListener("click", () => {
+        const next = getTheme() === "light" ? "dark" : "light";
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem("lsocean-theme", next); } catch (_) {}
+        render();
+      });
+      mq.addEventListener("change", () => {
+        if (!document.documentElement.dataset.theme) render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

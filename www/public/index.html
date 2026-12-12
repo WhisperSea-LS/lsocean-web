@@ -8,6 +8,16 @@
   <meta name="description" content="LsOcean 的数字海岸。探索账号通行证、开发者服务、作业系统、小说与有声书。">
   <link rel="icon" type="image/png" href="/icon.png">
   <title>LsOcean · 在数字海岸相遇</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("lsocean-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
   <style>
     :root {
       color-scheme: dark light;
@@ -30,6 +40,7 @@
       --md-sys-color-secondary-container: #2c4340;
       --md-sys-color-on-secondary-container: #cde8e4;
       --md-sys-color-tertiary: #eab8d3;
+      --md-sys-color-on-tertiary: #361227;
       --md-sys-color-tertiary-container: #563247;
       --md-sys-color-on-tertiary-container: #ffd8ec;
       --md-sys-color-chat-container: #263f5c;
@@ -49,8 +60,37 @@
       text-rendering: optimizeLegibility;
     }
 
+    :root[data-theme="dark"] { color-scheme: dark; }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --md-sys-color-background: #f4faf9;
+      --md-sys-color-surface: #f4faf9;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #ecf3f2;
+      --md-sys-color-surface-container: #e6eeed;
+      --md-sys-color-surface-container-high: #dfe8e7;
+      --md-sys-color-surface-container-highest: #d8e2e1;
+      --md-sys-color-on-surface: #161d1e;
+      --md-sys-color-on-surface-variant: #445355;
+      --md-sys-color-outline: #708082;
+      --md-sys-color-outline-variant: #c4d2d1;
+      --md-sys-color-primary: #006a61;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #9cf2e6;
+      --md-sys-color-on-primary-container: #00201d;
+      --md-sys-color-secondary: #4a6360;
+      --md-sys-color-secondary-container: #cde8e4;
+      --md-sys-color-on-secondary-container: #06201d;
+      --md-sys-color-tertiary: #794964;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #ffd8ec;
+      --md-sys-color-on-tertiary-container: #2e0d20;
+      --md-sys-color-chat-container: #d6e6ff;
+      --md-sys-color-on-chat-container: #092038;
+    }
+
     @media (prefers-color-scheme: light) {
-      :root {
+      :root:not([data-theme="dark"]) {
         --md-sys-color-background: #f4faf9;
         --md-sys-color-surface: #f4faf9;
         --md-sys-color-surface-container-lowest: #ffffff;
@@ -70,6 +110,7 @@
         --md-sys-color-secondary-container: #cde8e4;
         --md-sys-color-on-secondary-container: #06201d;
         --md-sys-color-tertiary: #794964;
+        --md-sys-color-on-tertiary: #ffffff;
         --md-sys-color-tertiary-container: #ffd8ec;
         --md-sys-color-on-tertiary-container: #2e0d20;
         --md-sys-color-chat-container: #d6e6ff;
@@ -125,9 +166,10 @@
     .nav {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
     }
-    .nav a {
+    .nav a, .theme-toggle {
       padding: 9px 16px;
       border-radius: var(--md-sys-shape-corner-full);
       color: var(--md-sys-color-on-surface-variant);
@@ -136,7 +178,25 @@
       text-decoration: none;
       transition: background 180ms var(--md-sys-motion-standard), color 180ms var(--md-sys-motion-standard), border-radius 180ms var(--md-sys-motion-spring);
     }
-    .nav a:hover {
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background: var(--md-sys-color-surface-container-low);
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .theme-toggle svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav a:hover, .theme-toggle:hover {
       background: var(--md-sys-color-surface-container-high);
       color: var(--md-sys-color-on-surface);
     }
@@ -225,7 +285,7 @@
     .button:hover { transform: translateY(-2px); }
     .button:active {
       transform: translateY(0);
-      border-radius: var(--md-sys-shape-corner-medium);
+      border-radius: var(--md-sys-color-medium);
     }
 
     .hero-aside {
@@ -313,7 +373,7 @@
     }
     .card:hover {
       transform: translateY(-3px);
-      border-radius: var(--md-sys-shape-corner-medium);
+      border-radius: var(--md-sys-color-medium);
       background: var(--md-sys-color-surface-container-high);
     }
     .card-account {
@@ -352,7 +412,7 @@
     }
     .novel-card .icon {
       background: var(--md-sys-color-tertiary);
-      color: #361227;
+      color: var(--md-sys-color-on-tertiary);
     }
 
     .card-audio { grid-column: span 3; }
@@ -460,7 +520,10 @@
     }
     @media (max-width: 680px) {
       .page { width: calc(100% - 28px); }
-      .nav a:not(.nav-cta) { display: none; }
+      .topbar { flex-wrap: wrap; gap: 10px; }
+      .nav { width: 100%; justify-content: flex-start; gap: 6px; }
+      .nav a, .theme-toggle { padding: 7px 12px; font-size: 13px; }
+      .nav .nav-cta { margin-left: auto; }
       .hero { border-radius: 28px; padding: 28px 20px; }
       .section-head { flex-direction: column; align-items: flex-start; }
       .grid { grid-template-columns: 1fr; }
@@ -481,6 +544,7 @@
       <nav class="nav" aria-label="主导航">
         <a href="#services">探索服务</a>
         <a href="#about">关于</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换深浅色模式"></button>
         <a class="nav-cta" href="https://account.lsocean.us.ci/">账号通行证 ↗</a>
       </nav>
     </header>
@@ -583,7 +647,7 @@
             <span class="domain">OLEANDER-CHAT-X · 私密聊天</span>
             <div class="card-links">
               <a href="https://oleander-chat-x.lsocean.us.ci/">打开聊天服务 ↗</a>
-              <a href="https://github.com/WhisperSea-LS/OleanderChatX" target="_blank" rel="noopener noreferrer">获取客户端 ↗</a>
+              <a href="/oleanderchat.html">了解更多 ↗</a>
             </div>
           </article>
         </div>
@@ -600,5 +664,34 @@
       </div>
     </footer>
   </div>
+  <script>
+    (() => {
+      const btn = document.getElementById("theme-toggle");
+      if (!btn) return;
+      const mq = window.matchMedia("(prefers-color-scheme: light)");
+      const getTheme = () => {
+        const t = document.documentElement.dataset.theme;
+        if (t === "light" || t === "dark") return t;
+        return mq.matches ? "light" : "dark";
+      };
+      const render = () => {
+        const isLight = getTheme() === "light";
+        btn.innerHTML = isLight
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path></svg><span>深色</span>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><span>浅色</span>';
+        btn.setAttribute("aria-pressed", String(isLight));
+      };
+      btn.addEventListener("click", () => {
+        const next = getTheme() === "light" ? "dark" : "light";
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem("lsocean-theme", next); } catch (_) {}
+        render();
+      });
+      mq.addEventListener("change", () => {
+        if (!document.documentElement.dataset.theme) render();
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>
