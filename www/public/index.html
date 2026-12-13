@@ -693,5 +693,27 @@
       render();
     })();
   </script>
+  <script>
+    (() => {
+      const langs = ['zh-CN', 'zh-TW', 'en'];
+      const nav = document.querySelector('.nav');
+      const select = document.createElement('select');
+      select.id = 'language-select'; select.setAttribute('aria-label', 'Language');
+      select.innerHTML = '<option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option>';
+      select.style.cssText = 'padding:8px 10px;border:1px solid var(--md-sys-color-outline-variant);border-radius:9999px;background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);font:inherit';
+      nav.insertBefore(select, nav.firstChild);
+      const en = {
+        'LsOcean 的数字海岸。探索账号通行证、开发者服务、作业系统、小说与有声书。':'LsOcean’s digital coast. Explore account access, developer services, homework tools, novels, and audiobooks.',
+        'LsOcean · 在数字海岸相遇':'LsOcean · Meet on the Digital Coast','主导航':'Main navigation','探索服务':'Explore services','关于':'About','账号通行证 ↗':'Account ↗','数字海岸 · LsOcean':'Digital Coast · LsOcean','在数字海岸，':'On the digital coast,','遇见你的小世界。':'meet your little world.','欢迎来到 LsOcean。这里有账号通行证、开发者工具、作业空间，也有故事与声音，慢慢探索吧。':'Welcome to LsOcean. Find account access, developer tools, a homework space, stories, and audio. Take your time exploring.',
+        '走进小说里的世界 ↗':'Enter the world of novels ↗','统一通行证':'Unified account','一个账号连接全站应用':'One account connects every app','进入':'Open','有声小说站':'Audiobook site','戴上耳机听章节展开':'Put on headphones and follow each chapter','收听':'Listen','海岸上的几处风景':'A few views along the coast','选一个入口，开始你的旅程':'Choose a destination and begin your journey','6 个独立服务，由同一套通行证串联。':'Six independent services connected by one account.','开发者控制台':'Developer console','登记并管理 OAuth 应用，让你的作品接入通行证。':'Register and manage OAuth apps to connect your work to the account.','作业提交':'Homework submissions','绑定班级与小组，提交作业并查看进度。':'Join a class and group, submit work, and track progress.','小说有声书':'Audiobooks','戴上耳机，听章节在耳边慢慢展开。':'Put on headphones and let each chapter unfold.','与好友私密聊天，支持好友申请、离线消息与客户端会话恢复；账号与 LsOcean 通行证互通。':'Chat privately with friends, send requests and offline messages, and restore client sessions. Uses your LsOcean account.','打开聊天服务 ↗':'Open chat ↗','了解更多 ↗':'Learn more ↗','该系统全量开源：':'Fully open source:','小说站':'Novels','有声书':'Audiobooks','切换深浅色模式':'Toggle color theme','浅色':'Light','深色':'Dark'
+      };
+      const tw = {'账号':'帳號','通行证':'通行證','开发者':'開發者','服务':'服務','作业':'作業','提交':'提交','小说':'小說','有声书':'有聲書','浏览器':'瀏覽器','首页':'首頁','探索':'探索','关于':'關於','统一':'統一','一个':'一個','连接':'連接','全站':'全站','应用':'應用','进入':'進入','戴上':'戴上','耳机':'耳機','章节':'章節','展开':'展開','海岸':'海岸','风景':'風景','选择':'選擇','开始':'開始','你的':'你的','旅程':'旅程','独立':'獨立','由同一套':'由同一套','串联':'串聯','管理':'管理','登记':'登記','让你的':'讓你的','作品':'作品','接入':'接入','绑定':'綁定','班级':'班級','小组':'小組','查看':'查看','进度':'進度','听':'聽','慢慢':'慢慢','好友':'好友','私密':'私密','聊天':'聊天','支持':'支援','申请':'申請','离线':'離線','消息':'訊息','客户端':'用戶端','恢复':'恢復','互通':'互通','打开':'開啟','了解':'了解','更多':'更多','系统':'系統','全量':'全量','开源':'開源','深浅色':'深淺色','切换':'切換','数字':'數位','相遇':'相遇','欢迎':'歡迎','这里':'這裡','也有':'也有','故事':'故事','声音':'聲音','慢慢探索吧':'慢慢探索吧'};
+      const original = new Map();
+      document.querySelectorAll('body *').forEach(el => { if (el.children.length === 0 && el.textContent.trim()) original.set(el, el.textContent); });
+      const apply = lang => { document.documentElement.lang = lang; document.title = lang === 'en' ? en['LsOcean · 在数字海岸相遇'] : 'LsOcean · 在数字海岸相遇'; document.querySelector('meta[name="description"]').content = lang === 'en' ? en['LsOcean 的数字海岸。探索账号通行证、开发者服务、作业系统、小说与有声书。'] : 'LsOcean 的数字海岸。探索账号通行证、开发者服务、作业系统、小说与有声书。'; original.forEach((text, el) => { let out = text; if (lang === 'en') out = en[text.trim()] || out; if (lang === 'zh-TW') Object.entries(tw).forEach(([a,b]) => out = out.replaceAll(a,b)); el.textContent = out; }); document.getElementById('theme-toggle').setAttribute('aria-label', lang === 'en' ? 'Toggle color theme' : '切换深浅色模式'); };
+      let lang = null; try { lang = localStorage.getItem('lsocean-language'); } catch (_) {} if (lang === null) { const browser = (navigator.languages || [navigator.language || ''])[0].toLowerCase(); lang = browser.startsWith('zh-tw') || browser.startsWith('zh-hk') || browser.startsWith('zh-hant') ? 'zh-TW' : browser.startsWith('en') ? 'en' : 'zh-CN'; } else if (!langs.includes(lang)) lang = 'zh-CN';
+      select.value = lang; select.onchange = () => { lang = langs.includes(select.value) ? select.value : 'zh-CN'; try { localStorage.setItem('lsocean-language', lang); } catch (_) {} apply(lang); }; apply(lang);
+    })();
+  </script>
 </body>
 </html>

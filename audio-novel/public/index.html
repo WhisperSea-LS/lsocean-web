@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="/icon.png">
     <title>听书 · 难以攻陷(?)的童年挚友</title>
+    <meta name="description" content="收听《难以攻陷(?)的童年挚友》有声书，浏览章节并控制播放。">
     <style>
         :root {
             color-scheme: light;
@@ -153,6 +154,7 @@
         .chapter-item.active .playing-indicator { display: block; }
 
         .footer { text-align: center; padding: 34px 12px 10px; color: var(--muted); font-size: 12.5px; }
+        .language-select { position: fixed; top: 16px; right: 68px; z-index: 20; padding: 10px 12px; border: 0; border-radius: 9999px; background: var(--surface-high); color: var(--ink); font: inherit; }
         .theme-toggle {
             position: fixed; top: 16px; right: 16px; z-index: 20;
             width: 42px; height: 42px; border: 0; border-radius: 9999px;
@@ -217,6 +219,27 @@
     </div>
 
     <script>
+        const languageNames = {
+            'zh-CN': ['序章', '第一章', '第二章', '第三章', '第四章'],
+            'zh-TW': ['序章', '第一章', '第二章', '第三章', '第四章'],
+            en: ['Prologue', 'Chapter 1', 'Chapter 2', 'Chapter 3', 'Chapter 4']
+        };
+        const uiText = {
+            'zh-CN': ['听书 · 难以攻陷(?)的童年挚友', '难以攻陷(?)的童年挚友', '作者：洛诗', '轻小说', '有声书', '自动连播', '▶ 正在播放', '请选择章节', '上一章', '下一章', '您的浏览器不支持音频播放', '章节目录', '已全部播放完毕'],
+            'zh-TW': ['聽書 · 難以攻陷(?)的童年摯友', '難以攻陷(?)的童年摯友', '作者：洛詩', '輕小說', '有聲書', '自動連播', '▶ 正在播放', '請選擇章節', '上一章', '下一章', '您的瀏覽器不支援音訊播放', '章節目錄', '已全部播放完畢'],
+            en: ['Audiobook · My Childhood Friend Is Impossible to Win Over(?)', 'My Childhood Friend Is Impossible to Win Over(?)', 'Author: Luoshi', 'Light novel', 'Audiobook', 'Auto play', '▶ Now playing', 'Select a chapter', 'Previous', 'Next', 'Your browser does not support audio playback', 'Chapters', 'All chapters have finished playing']
+        };
+        let language = null;
+        try { language = localStorage.getItem('lsocean-language'); } catch (_) {}
+        if (language === null) {
+            const browserLanguage = (navigator.languages || [navigator.language || ''])[0].toLowerCase();
+            language = browserLanguage.startsWith('zh-tw') || browserLanguage.startsWith('zh-hk') || browserLanguage.startsWith('zh-hant') ? 'zh-TW' : browserLanguage.startsWith('en') ? 'en' : 'zh-CN';
+        } else if (!['zh-CN', 'zh-TW', 'en'].includes(language)) language = 'zh-CN';
+        const languageSelect = document.createElement('select');
+        languageSelect.className = 'language-select'; languageSelect.setAttribute('aria-label', 'Language');
+        languageSelect.innerHTML = '<option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option>';
+        document.body.appendChild(languageSelect);
+
         const chapters = [
             { title: "序章", src: "audio/0.mp3" },
             { title: "第一章", src: "audio/1.mp3" },
@@ -245,6 +268,28 @@
             `).join('');
         }
 
+        function applyLanguage() {
+            const text = uiText[language];
+            document.documentElement.lang = language;
+            document.title = text[0];
+            document.querySelector('meta[name="description"]').content = language === 'en' ? 'Listen to the audiobook, browse chapters, and control playback.' : text[1];
+            document.querySelector('.novel-title').textContent = text[1];
+            document.querySelector('.novel-author').textContent = text[2];
+            document.querySelectorAll('.novel-tags .tag').forEach((tag, i) => tag.textContent = text[i + 3]);
+            document.querySelector('.now-playing-label').textContent = text[6];
+            document.getElementById('prevBtn').textContent = text[8];
+            document.getElementById('nextBtn').textContent = text[9];
+            document.querySelector('audio').childNodes[0].textContent = '\\n                ' + text[10] + '\\n            ';
+            document.querySelector('.section-title').textContent = text[11];
+            nowPlaying.textContent = currentIndex >= 0 ? languageNames[language][currentIndex] : text[7];
+            chapters.forEach((chapter, i) => chapter.title = languageNames[language][i]);
+            renderChapters();
+            if (currentIndex >= 0) document.querySelector(`.chapter-item[data-index="${currentIndex}"]`)?.classList.add('active');
+        }
+
+        languageSelect.value = language;
+        languageSelect.onchange = () => { language = ['zh-CN', 'zh-TW', 'en'].includes(languageSelect.value) ? languageSelect.value : 'zh-CN'; try { localStorage.setItem('lsocean-language', language); } catch (_) {} applyLanguage(); };
+
         function playChapter(index) {
             const ch = chapters[index];
             if (!ch) return;
@@ -270,11 +315,11 @@
                 playChapter(currentIndex + 1);
             } else {
                 document.querySelectorAll('.chapter-item').forEach(item => item.classList.remove('active'));
-                nowPlaying.textContent = '已全部播放完毕';
+                nowPlaying.textContent = uiText[language][12];
             }
         });
 
-        renderChapters();
+        applyLanguage();
     </script>
 </body>
 </html>

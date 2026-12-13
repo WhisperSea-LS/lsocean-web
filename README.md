@@ -54,6 +54,15 @@
 3. **scope 由客户端注册配置决定**：`profile` 返回 UID、账号名、昵称、简介；Development 当前配置 `OAUTH_VAULT_SCOPE_ENABLED=true`，因此 `vault` 默认允许客户端申请。该 scope 会返回加密保险库密文，只应在充分审核后授予可信应用；设置为 `false` 可全局关闭。
 4. **失败关闭**：Development 不可用时，account 拒绝涉及普通用户 OAuth 客户端的请求；homework 在 OAuth 配置缺失时拒绝登录，而不是降级放行。
 
+## 通用国际化（i18n）约定
+
+适用于当前可修改的网页页面。语言代码统一使用 `zh-CN`（简体中文）、`zh-TW`（繁体中文）和 `en`（英语）。
+
+- 首次访问且尚无用户语言选择时，可检测浏览器语言：繁体中文（`zh-TW`）选择 `zh-TW`，英语选择 `en`，其他语言均选择 `zh-CN`。
+- 缺少、非法或不支持的 locale，以及当前语言资源中缺失的文案 key，都回退到 `zh-CN` 对应内容。
+- 用户主动选择的语言保存在当前站点的 `localStorage`，键名为 `lsocean-language`。各站点独立域名，因此各自的 `localStorage` 相互隔离，不跨域同步语言选择。
+- 此约定的可实施范围是可修改的网页页面。`chat/` 的 chat/public 当前只有 Flutter 编译产物；若要改其界面文案或国际化行为，须在上游 Flutter 源码维护 ARB 资源并重新构建。不要直接修改编译文件。
+
 ## 目录结构
 
 ```text

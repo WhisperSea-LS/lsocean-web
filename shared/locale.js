@@ -1,0 +1,16 @@
+// Lightweight browser locale runtime shared by HTML-producing workers.
+// Translate exact source strings; unknown strings safely fall back to Simplified Chinese.
+export function localeScript(dictionary = {}) {
+  const dict = JSON.stringify(dictionary).replace(/</g, "\\u003c");
+  return `<script>(function(){
+var KEY='lsocean-language',SUPPORTED=['zh-CN','zh-TW','en'],DICT=${dict};
+function valid(v){return SUPPORTED.indexOf(v)>=0}
+function detected(){var langs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<langs.length;i++){var n=String(langs[i]).toLowerCase();if(n==='zh-tw'||n==='zh-hk'||n==='zh-mo'||n.indexOf('zh-hant')===0)return 'zh-TW';if(n.indexOf('en')===0)return 'en';if(n.indexOf('zh')===0)return 'zh-CN'}return 'zh-CN'}
+var lang;try{lang=localStorage.getItem(KEY)}catch(e){}if(!valid(lang))lang=detected();
+function translated(s){var entry=DICT[s];if(!entry)return s;if(lang==='zh-CN')return entry['zh-CN']||s;return entry[lang]||entry['zh-CN']||s}
+function applyNode(n){if(n.nodeType===3){if(!Object.prototype.hasOwnProperty.call(n,'__localeSource'))Object.defineProperty(n,'__localeSource',{value:n.nodeValue,writable:true,configurable:true});var next=translated(n.__localeSource);if(n.nodeValue!==next)n.nodeValue=next;return}if(n.nodeType!==1&&n.nodeType!==9)return;if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/.test(n.tagName))for(var c=n.firstChild;c;c=c.nextSibling)applyNode(c);if(n.nodeType===1)['placeholder','title','aria-label','value'].forEach(function(a){if(!n.hasAttribute('data-locale-'+a)){var v=n.getAttribute(a);if(v!==null)n.setAttribute('data-locale-'+a,v)}var original=n.getAttribute('data-locale-'+a);if(original!==null)n.setAttribute(a,translated(original))})}
+function apply(){document.documentElement.lang=lang;applyNode(document.body);var s=document.querySelector('.locale-picker select');if(s)s.value=lang}
+function init(){var box=document.createElement('label');box.className='locale-picker';box.style.cssText='position:fixed;z-index:30;top:16px;right:68px;margin:0;padding:6px 10px;border-radius:999px;background:var(--surface-high,var(--glass-2,#dfe8e7));color:var(--fg,var(--ink,#161d1e));font:13px system-ui';box.innerHTML='<span style="position:absolute;left:-9999px">Language</span><select aria-label="Language" style="border:0;background:transparent;color:inherit;font:inherit"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option></select>';var select=box.querySelector('select');select.value=lang;select.onchange=function(){lang=valid(this.value)?this.value:'zh-CN';try{localStorage.setItem(KEY,lang)}catch(e){}apply()};document.body.appendChild(box);apply();new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData'){if(!Object.prototype.hasOwnProperty.call(m.target,'__localeSource'))Object.defineProperty(m.target,'__localeSource',{value:m.oldValue||m.target.nodeValue,writable:true,configurable:true});applyNode(m.target)}else m.addedNodes.forEach(applyNode)})}).observe(document.body,{subtree:true,childList:true,characterData:true})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();</script>`;
+}

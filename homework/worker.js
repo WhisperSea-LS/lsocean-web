@@ -350,7 +350,8 @@ async function oauthUser(req, env) {
 }
 
 function oauthErrorPage(title, msg, status = 400) {
-  const html = `<!DOCTYPE html><html><head>${uiHead(title)}</head><body class="app front"><main class="shell"><header class="hero"><div class="brand"><span class="dot"></span> 作业提交系统</div><h1>${escapeHtml(title)}</h1></header><section class="glass card"><p class="msg err" style="margin-top:0">${escapeHtml(msg)}</p><p class="lede">请返回首页重新发起授权登录。</p><a class="btn btn-primary btn-block" href="/">返回首页</a></section><footer class="foot">该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer></main></body></html>`;
+  const titleKey = title, msgKey = msg;
+  const html = `<!DOCTYPE html><html><head>${uiHead(titleKey)}</head><body class="app front"><main class="shell"><header class="hero"><div class="brand"><span class="dot"></span> <span data-i18n="作业提交系统">作业提交系统</span></div><h1>${escapeHtml(titleKey)}</h1></header><section class="glass card"><p class="msg err" style="margin-top:0">${escapeHtml(msgKey)}</p><p class="lede">请返回首页重新发起授权登录。</p><a class="btn btn-primary btn-block" href="/">返回首页</a></section><footer class="foot">该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer></main></body></html>`;
   return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
@@ -1079,9 +1080,24 @@ code,.hint code,.admin code{
 
 const uiThemeScript = '<script>' + "(function(){\nvar d=document.documentElement,k='ui-theme';\nvar m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');\nvar saved=null;try{saved=localStorage.getItem(k)}catch(e){}\nvar cur=saved||(m&&m.matches?'dark':'light');\nd.setAttribute('data-theme',cur);\nfunction sync(){var b=document.getElementById('themeToggle');if(!b)return;var dark=d.getAttribute('data-theme')==='dark';b.textContent=dark?'☀':'☾';b.title=dark?'切换浅色':'切换深色';}\nfunction set(v){d.setAttribute('data-theme',v);sync();}\nif(m&&m.addEventListener){m.addEventListener('change',function(e){var s=null;try{s=localStorage.getItem(k)}catch(x){}if(!s)set(e.matches?'dark':'light');});}\ndocument.addEventListener('DOMContentLoaded',function(){\n  var b=document.createElement('button');b.type='button';b.id='themeToggle';b.className='theme-toggle';b.setAttribute('aria-label','切换深浅色');\n  document.body.appendChild(b);sync();\n  b.addEventListener('click',function(){var v=d.getAttribute('data-theme')==='dark'?'light':'dark';try{localStorage.setItem(k,v)}catch(e){}set(v);});\n});\n})();" + '</script>';
 
+const uiI18nScript = `<script>(function(){
+var valid=['zh-CN','zh-TW','en'],key='lsocean-language',dict=${JSON.stringify({
+'作业提交系统':['作業提交系統','Homework Submission System'],'作业提交':['作業提交','Homework Submission'],'提交情况':['提交情況','Submission status'],'实时':['即時','Live'],'绑定身份后，可个人提交或使用所属组提交。':['綁定身分後，可個人提交或使用所屬組提交。','Link your identity to submit individually or with your team.'],'正在检查登录状态…':['正在檢查登入狀態…','Checking sign-in status…'],'提交已截止':['提交已截止','Submissions are closed'],'如有老师给的临时凭证，在下方验证后可补交一次。':['如有老師提供的臨時憑證，可在下方驗證後補交一次。','If your teacher gave you a temporary pass, verify it below to submit once.'],'提交前，请先使用账号通行证登录。':['提交前，請先使用帳號通行證登入。','Sign in with your account pass before submitting.'],'提交作业前，请先使用账号通行证登录。':['提交作業前，請先使用帳號通行證登入。','Sign in with your account pass before submitting.'],'登录 / 注册并授权':['登入 / 註冊並授權','Sign in / Register'],'绑定提交身份':['綁定提交身分','Link submission identity'],'绑定信息保存在作业系统中，不会写入账号通行证。':['綁定資訊保存在作業系統中，不會寫入帳號通行證。','Linked identity is stored in this homework system, not your account pass.'],'班级：':['班級：','Class:'],'姓名：':['姓名：','Name:'],'学号：':['學號：','Student ID:'],'保存绑定':['儲存綁定','Save identity'],'退出登录':['登出','Sign out'],'我的组':['我的組','My team'],'收到邀请：':['收到邀請：','Invitation:'],'组员':['組員','member'],'加入':['加入','Join'],'忽略':['忽略','Decline'],'该组已提交，成员名单已锁定。':['該組已提交，成員名單已鎖定。','This team has submitted; its member list is locked.'],'邀请同学':['邀請同學','Invite classmates'],'退出组':['退出組','Leave team'],'你已提交作业，不能再创建或加入组。':['你已提交作業，無法再建立或加入小組。','You have submitted and can no longer create or join a team.'],'创建组后可从本班尚未入组的绑定名单中邀请同学。':['建立小組後，可從本班尚未加入小組的已綁定名單邀請同學。','After creating a team, invite linked classmates who are not in a team yet.'],'组人数需为':['小組人數須為','Team size must be'],'组名':['組名','Team name'],'创建组':['建立小組','Create team'],'邀请本班同学':['邀請本班同學','Invite classmates'],'目前没有未加入组的已绑定同学。':['目前沒有未加入小組的已綁定同學。','No linked classmates are available to invite.'],'发送邀请':['傳送邀請','Send invites'],'取消':['取消','Cancel'],'临时提交凭证':['臨時提交憑證','Temporary submission pass'],'提交已截止。如果老师给了临时凭证，输入并验证后即可补交一次；凭证在提交成功后自动作废。':['提交已截止。如老師提供臨時憑證，輸入並驗證後即可補交一次；憑證於提交成功後自動失效。','Submissions are closed. Enter a temporary pass from your teacher and verify it to submit once; it expires after a successful submission.'],'粘贴临时凭证':['貼上臨時憑證','Paste temporary pass'],'验证凭证':['驗證憑證','Verify pass'],'请输入凭证':['請輸入憑證','Enter the pass'],'验证中…':['驗證中…','Verifying…'],'网络错误，请重试':['網路錯誤，請重試','Network error. Please try again.'],'当前已关闭提交':['目前已關閉提交','Submissions are currently closed'],'临时凭证已验证，本次提交成功后自动作废。':['臨時憑證已驗證，本次提交成功後自動失效。','Temporary pass verified. It expires after this submission.'],'提交方式：':['提交方式：','Submission mode:'],'个人提交（仅提交本人）':['個人提交（僅提交本人）','Individual (only me)'],'小组提交':['小組提交','Team submission'],'请先创建或加入一个组':['請先建立或加入小組','Create or join a team first'],'有成员已提交':['有成員已提交','a member has submitted'],'当前组未达到最少人数，暂不能小组提交。':['目前小組未達最低人數，暫時無法以小組方式提交。','The team has not reached the minimum size and cannot submit yet.'],'提交类型：':['提交類型：','Submission type:'],'视频':['影片','Video'],'音频':['音訊','Audio'],'图片':['圖片','Image'],'其他文档':['其他文件','Other documents'],'文件：':['檔案：','File:'],'提交':['提交','Submit'],'请选择文件':['請選擇檔案','Choose a file'],'提交成功！':['提交成功！','Submission successful!'],'上传失败: ':['上傳失敗：','Upload failed: '],'加载配置失败，请刷新重试':['載入設定失敗，請重新整理再試','Could not load settings. Refresh and try again.'],'表单未加载':['表單尚未載入','Form is not loaded'],'文件选择器未找到':['找不到檔案選擇器','File picker not found'],'组人数未达到最少人数':['小組人數未達最低人數','Team is below the minimum size'],'组人数超过上限':['小組人數超過上限','Team exceeds the maximum size'],'文件不能超过 1GB':['檔案不能超過 1GB','File must be no larger than 1 GB'],'正在转换为 PNG 格式...':['正在轉換為 PNG 格式…','Converting to PNG…'],'PNG 转换失败: ':['PNG 轉換失敗：','PNG conversion failed: '],'图片加载失败':['圖片載入失敗','Could not load image'],'文件读取失败':['檔案讀取失敗','Could not read file'],'① 获取上传凭证...':['① 正在取得上傳憑證…','① Getting upload authorization…'],'② 上传中 ':['② 上傳中 ','② Uploading '],'② WebDAV 上传中... 0%':['② WebDAV 上傳中… 0%','② Uploading to WebDAV… 0%'],'② WebDAV 上传中... ':['② WebDAV 上傳中… ','② Uploading to WebDAV… '],'③ 记录提交信息...':['③ 正在記錄提交資訊…','③ Recording submission…'],'代理上传返回 ':['代理上傳回應 ','Proxy upload returned '],'提交记录失败: ':['提交記錄失敗：','Failed to record submission: '],'代理上传失败: HTTP ':['代理上傳失敗：HTTP ','Proxy upload failed: HTTP '],'提交成功，临时凭证已作废。如需再次补交，请联系老师获取新凭证。':['提交成功，臨時憑證已失效。如需再次補交，請聯絡老師取得新憑證。','Submitted. The temporary pass has expired. Contact your teacher for another pass if needed.'],'已交 ':['已交 ','Submitted '],' / ':' / ','，未交 ':['，未交 ','; missing '],'提交记录：':['提交記錄：','Submissions:'],'尚未提交：':['尚未提交：','Not submitted:'],'暂无班级或绑定身份。':['暫無班級或綁定身分。','No classes or linked identities yet.'],'提交类型不合法':['提交類型無效','Invalid submission type'],'管理后台':'管理後台','授权已失效':['授權已失效','Authorization expired'],'登录失败':['登入失敗','Sign-in failed'],'请返回首页重新发起授权登录。':['請返回首頁重新發起授權登入。','Return home and start sign-in again.'],'返回首页':['返回首頁','Return home'],'OAuth 未配置':['OAuth 未設定','OAuth is not configured'],'管理员尚未配置 OAuth 通行证':['管理員尚未設定 OAuth 通行證','The administrator has not configured the OAuth account pass.'],'授权已失效':['授權已失效','Authorization expired'],'OAuth 授权已失效，请重新登录':['OAuth 授權已失效，請重新登入','OAuth authorization expired. Please sign in again.'],'邀请人数超过组人数上限（含待处理邀请）':['邀請人數超過小組上限（包含待處理邀請）','Invite count exceeds the team limit, including pending invites.'],'小组已提交，不能再调整成员':['小組已提交，無法再調整成員','Team submitted; members can no longer be changed.'],'小组已提交，不能再加入成员':['小組已提交，無法再加入成員','Team submitted; members can no longer join.'],'小组已提交，不能再退出成员':['小組已提交，無法再退出成員','Team submitted; members can no longer leave.'],'你已经加入一个组':['你已加入一個小組','You have already joined a team.'],'被邀请人未绑定本班身份、已加入组或已提交':['受邀者未綁定本班身分、已加入小組或已提交','Invitee is not linked to this class, already in a team, or has submitted.'],'邀请已失效':['邀請已失效','Invitation expired.'],'组不存在或班级不匹配':['小組不存在或班級不符','Team not found or class does not match.'],'你尚未加入组':['你尚未加入小組','You have not joined a team.'],'操作失败':['操作失敗','Operation failed'],'创建组失败':['建立小組失敗','Could not create the team.'],'发送邀请失败':['傳送邀請失敗','Could not send invites.'],'组人数未达到最少人数':['小組人數未達最低人數','Team is below the minimum size.'],'组人数超过上限':['小組人數超過上限','Team exceeds the maximum size.'],'文件不能超过 1GB':['檔案不能超過 1GB','File must be no larger than 1 GB.'],'PNG 转换失败: ':['PNG 轉換失敗：','PNG conversion failed: '],'① 正在转换为 PNG 格式...':['① 正在轉換為 PNG 格式…','① Converting to PNG…'],'① 获取上传凭证...':['① 正在取得上傳憑證…','① Getting upload authorization…'],'③ 记录提交信息...':['③ 正在記錄提交資訊…','③ Recording submission…'],'提交记录失败: ':['提交記錄失敗：','Failed to record submission: '],'代理上传返回 ':['代理上傳回應 ','Proxy upload returned '],'代理上传失败: HTTP ':['代理上傳失敗：HTTP ','Proxy upload failed: HTTP '],'存储未配置':['儲存未設定','Storage is not configured.'],'上传凭证无效或已过期':['上傳授權無效或已過期','Upload authorization is invalid or expired.'],'暂时提交凭证无效或已被使用':['臨時提交憑證無效或已使用','Temporary submission pass is invalid or already used.'],'提交班级必须与已绑定班级一致':['提交班級必須與已綁定班級一致','Submission class must match your linked class.'],'管理员仅允许小组提交':['管理員僅允許小組提交','Administrator allows team submissions only.'],'管理员仅允许个人提交':['管理員僅允許個人提交','Administrator allows individual submissions only.'],'组不存在或身份不匹配':['小組不存在或身分不符','Team not found or identity does not match.'],'提交方式无效':['提交方式無效','Invalid submission mode.'],'该身份或小组已经提交过':['此身分或小組已提交過','This identity or team has already submitted.'],'提交类型不合法':['提交類型無效','Invalid submission type.'],'作业后台':['作業後台','Homework admin'],'管理后台':['管理後台','Administration'],'名单管理':['名單管理','Roster'],'提交设置':['提交設定','Submission settings'],'存储设置':['儲存設定','Storage settings'],'服务器内部错误':['伺服器內部錯誤','Internal server error'],' Method Not Allowed':[' Method Not Allowed','Method not allowed'],
+'管理后台':['管理後台','Administration'],'名单管理':['名單管理','Roster management'],'提交设置':['提交設定','Submission settings'],'存储设置':['儲存設定','Storage settings'],'截止时间':['截止時間','Deadline'],'已截止':['已截止','Closed'],'剩 ':'剩餘 ','小时 ':'小時 ','⏰ 提交截止时间：':['⏰ 提交截止時間：','⏰ Submission deadline:'],'💾 更新截止时间':['💾 更新截止時間','💾 Update deadline'],'🗑 清除':['🗑 清除','🗑 Clear'],'⛔ 立即截止':['⛔ 立即截止','⛔ Close now'],'未设置截止时间':['未設定截止時間','No deadline set'],'（提交持续开放）':['（提交持續開放）','(submissions remain open)'],'➕ 设置截止时间':['➕ 設定截止時間','➕ Set deadline'],' 人。清除小组会解除全部组员关系及待处理邀请，不删除已经提交的作业记录。':[' 人。清除小組會解除所有組員關係及待處理邀請，不會刪除已提交的作業記錄。',' people. Clearing teams removes memberships and pending invites but keeps submitted work.'],'组人数限制：':['小組人數限制：','Team size limit:'],'截止后学生凭凭证可补交一次，提交成功即自动作废。凭证只是「绕过截止时间」，手动关闭提交时仍然拒绝。':['截止後學生可憑憑證補交一次，提交成功後自動失效。憑證只會略過截止時間，手動關閉提交時仍會被拒絕。','After the deadline, students can submit once with a pass. It expires after use and does not override manually closed submissions.'],'备注：':['備註：','Note:'],'使用组：':['使用小組：','Used by team:'],'📊 已上传：':['📊 已上傳：','📊 Uploaded:'],'各班提交情况：':['各班提交情況：','Status by class:'],'📦 批量下载：':['📦 批次下載：','📦 Bulk download:'],'已选 0 个文件':['已選 0 個檔案','0 files selected'],' 选中本组':[' 選取本組',' Select team'],'🗑 删除整组':['🗑 刪除整組','🗑 Delete team'],'成员：':['成員：','Members:'],'（无成员）':['（沒有成員）','(no members)'],'✅已下载':['✅已下載','✅ Downloaded'],'⬇️标记':['⬇️標記','⬇️ Mark'],'❌删':['❌刪除','❌ Delete'],'手动复制：':['手動複製：','Copy manually:'],' 个文件，请勿关闭页面...':[' 個檔案，請勿關閉頁面…',' files. Do not close this page…'],'下载已开始，完成后页面可继续使用。':['下載已開始，完成後可繼續使用頁面。','Download started. You may continue using this page.'],'测试中...':['測試中…','Testing…'],'提交方式配置无效':['提交方式設定無效','Invalid submission mode'],'组最少人数不能大于最多人数':['小組最少人數不能高於最多人數','Minimum team size cannot exceed maximum'],'至少选择一种提交类型':['至少選擇一種提交類型','Select at least one submission type'],'学号 → 姓名 名单':['學號 → 姓名名單','Student ID to name roster'],'粘贴 JSON 对象，键为学号、值为姓名。保存后，后台、提交页、下载文件名、ZIP 内路径中的学号都会显示为「学号_姓名」。':['貼上 JSON 物件，鍵為學號、值為姓名。儲存後，後台、提交頁、下載檔名及 ZIP 路徑中的學號都會顯示為「學號_姓名」。','Paste a JSON object with student IDs as keys and names as values. Saved names appear in admin pages, submission pages, download names, and ZIP paths.'],'💾 保存名单':['💾 儲存名單','💾 Save roster'],'清空名单？所有显示将回退为纯学号':['清空名單？所有顯示將恢復為純學號','Clear roster? Names will revert to student IDs.'],'当前已登记':['目前已登記','Registered'],'身份绑定与提交统计均按班级管理；小组成员通过组邀请加入，小组提交自动使用组员名单。':['身分綁定與提交統計依班級管理；小組成員透過邀請加入，小組提交會自動使用組員名單。','Identity links and submission stats are managed by class. Teams use invited members for submissions.'],'开放提交（关闭后服务端也会拒绝，不只隐藏表单）':['開放提交（關閉後伺服器也會拒絕，不只是隱藏表單）','Open submissions (the server also rejects submissions when disabled)'],'允许的提交方式：':['允許的提交方式：','Allowed submission modes:'],'仅个人提交':['僅限個人提交','Individual only'],'仅小组提交':['僅限小組提交','Team only'],'个人和小组都可以':['個人與小組皆可','Individual and team'],'最少':['最少','Minimum'],'最多':['最多','Maximum'],'班级名单（每行一个）：':['班級名單（每行一個）：','Class roster (one per line):'],'请先在通行证管理页登记精确回调地址：本作业站点地址 +':['請先在通行證管理頁登記精確回呼網址：本作業站網址 +','Register the exact callback URL in account pass admin: this site URL +'],'提交类型：':['提交類型：','Submission types:'],'返回':['返回','Back'],'当前后端：':['目前後端：','Current backend:'],'存储后端：':['儲存後端：','Storage backend:'],'用户名：':['使用者名稱：','Username:'],'密码：':['密碼：','Password:'],'留空=不修改':['留空＝不修改','Leave blank to keep unchanged'],'测试连接':['測試連線','Test connection'],'测试中...':['測試中…','Testing…'],'截止时间':['截止時間','Deadline'],'已截止':['已截止','Closed'],'剩 ':'剩餘 ','⏰ 提交截止时间：':['⏰ 提交截止時間：','⏰ Submission deadline:'],'💾 更新截止时间':['💾 更新截止時間','💾 Update deadline'],'🗑 清除':['🗑 清除','🗑 Clear'],'⛔ 立即截止':['⛔ 立即截止','⛔ Close now'],'未设置截止时间':['未設定截止時間','No deadline set'],'（提交持续开放）':['（提交持續開放）','(submissions remain open)'],'➕ 设置截止时间':['➕ 設定截止時間','➕ Set deadline'],'小组管理':['小組管理','Team management'],'组人数限制：':['小組人數限制：','Team size limit:'],'一键清除所有组':['一鍵清除所有組','Clear all teams'],'截止后学生凭凭证可补交一次，提交成功即自动作废。凭证只是「绕过截止时间」，手动关闭提交时仍然拒绝。':['截止後學生可憑憑證補交一次，提交成功後自動失效。憑證只會略過截止時間，手動關閉提交時仍會被拒絕。','After the deadline, students may submit once with a pass. It expires after use and does not override manually closed submissions.'],'备注（可选，如：张三补交）':['備註（選填，例如：補交）','Note (optional, e.g. late submission)'],'生成凭证':['產生憑證','Generate pass'],'暂无凭证，点上面按钮生成一个发给学生即可。':['目前沒有憑證，按上方按鈕產生一個並交給學生即可。','No passes yet. Generate one above and give it to the student.'],'已使用':['已使用','Used'],'可用':['可用','Available'],'复制':['複製','Copy'],'删除':['刪除','Delete'],'当前可用':['目前可用','Available'],'已上传：':['已上傳：','Uploaded:'],'未下载：':['未下載：','Not downloaded:'],'各班提交情况：':['各班提交情況：','Status by class:'],'批量下载：':['批次下載：','Bulk download:'],'全选':['全選','Select all'],'清空':['清空','Clear'],'仅选未下载':['僅選未下載','Select not downloaded'],'下载选中 (ZIP)':['下載所選項目 (ZIP)','Download selected (ZIP)'],'下载选中并标记已下载':['下載所選項目並標記為已下載','Download selected and mark downloaded'],'已选 0 个文件':['已選 0 個檔案','0 files selected'],'选中本组':['選取本組','Select team'],'删除整组':['刪除整組','Delete team'],'成员：':['成員：','Members:'],'（无成员）':['（沒有成員）','(no members)'],'已下载':['已下載','Downloaded'],'标记':['標記','Mark'],'手动复制：':['手動複製：','Copy manually:'],' 个文件，请勿关闭页面...':[' 個檔案，請勿關閉頁面…',' files. Do not close this page…'],'下载已开始，完成后页面可继续使用。':['下載已開始，完成後可繼續使用頁面。','Download started. You may continue using this page.'],'组最少人数不能大于最多人数':['小組最少人數不能高於最多人數','Minimum team size cannot exceed maximum'],'至少选择一种提交类型':['至少選擇一種提交類型','Select at least one submission type']
+})};
+function detected(){var a=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<a.length;i++){var x=String(a[i]).toLowerCase();if(x==='zh-tw'||x==='zh-hk'||x==='zh-mo'||x.indexOf('zh-hant')===0)return 'zh-TW';if(x.indexOf('en')===0)return 'en';if(x.indexOf('zh')===0)return 'zh-CN'}return 'zh-CN'}
+function locale(){var v=null;try{v=localStorage.getItem(key)}catch(e){}if(v===null)return detected();return valid.indexOf(v)>=0?v:'zh-CN'}
+window.hwLocale=locale;window.hwT=function(s){var x=dict[s];return locale()==='zh-CN'||!x?s:(x[locale()==='zh-TW'?0:1]||s)};
+var apply;function translateNode(n){if(!n||n.nodeType!==3)return;var p=n.parentElement;if(!p||p.closest('script,style,textarea,input'))return;var original=n.__hwOriginal;if(original==null){original=n.nodeValue;n.__hwOriginal=original}var translated=window.hwT(original);if(translated===original){Object.keys(dict).sort(function(a,b){return b.length-a.length}).some(function(src){if(src.length<4||original.indexOf(src)<0)return false;translated=original.split(src).join(window.hwT(src));return translated!==original})}if(n.nodeValue!==translated)n.nodeValue=translated}
+function visit(root){if(!root)return;if(root.nodeType===3){translateNode(root);return}if(root.nodeType!==1&&root.nodeType!==9)return;if(root.nodeType===1&&root.matches('script,style,textarea,input,select,option'))return;var children=Array.prototype.slice.call(root.childNodes||[]).filter(function(c){return c.nodeType===3&&c.nodeValue.trim()});if(children.length===1&&root.children.length===0){translateNode(children[0]);return}Array.prototype.forEach.call(root.childNodes||[],visit)}
+apply=function(root){document.documentElement.lang=locale();var title=document.querySelector('title');if(title){if(title.__hwOriginal==null)title.__hwOriginal=title.textContent;title.textContent=window.hwT(title.__hwOriginal)}visit(root||document.body);var sel=document.getElementById('localeToggle');if(sel)sel.value=locale()};
+var obs=new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData'){if(m.target.__hwOriginal==null)m.target.__hwOriginal=m.oldValue||m.target.nodeValue;translateNode(m.target)}else m.addedNodes.forEach(function(n){visit(n)})})});
+function boot(){var s=document.createElement('select');s.id='localeToggle';s.className='locale-toggle';s.setAttribute('aria-label','Language');[['zh-CN','简体中文'],['zh-TW','繁體中文'],['en','English']].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];s.appendChild(o)});document.body.appendChild(s);s.value=locale();s.addEventListener('change',function(){try{localStorage.setItem(key,valid.indexOf(s.value)>=0?s.value:'zh-CN')}catch(e){}apply(document.body)});apply(document.body);obs.observe(document.body,{subtree:true,childList:true,characterData:true})}document.addEventListener('DOMContentLoaded',boot);
+})();</script>`;
+
 function uiHead(title) {
   return '<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="/icon.png">' +
-  '<title>' + title + '</title><style>' + uiCss + '</style>' + uiThemeScript;
+  '<title>' + title + '</title><style>' + uiCss + '</style>' + uiThemeScript + uiI18nScript;
 }
 
 const indexHtml = `<!DOCTYPE html>
@@ -1394,102 +1410,90 @@ init();
 function eggHtml(raw) {
   const shown = escapeHtml(String(raw || "personal").slice(0, 50));
   const sidEgg = String(raw || "").trim() === "-1";
-  const q1 = sidEgg ? "① 你知道 -1 在系统里代表什么吗？" : "① 你知道 personal 是什么意思吗？";
-  const q2 = "② 为什么要在「" + (sidEgg ? "学号" : "小组名") + "」里填它？";
-  const note = sidEgg
-  ? "小科普：<code>-1</code> 是预留的测试学号，只有后台「测试模式」开启时才会被接受；没开启时填它就会跳到这里。你填的原文只显示在这个页面上，不会发给服务器。"
-  : "小科普：关掉小组制后，每个人单独交的作业会统一记在 <code>grp:personal</code> 下。如果小组模式也允许叫 personal，两种提交就会挤进同一个分组里，成员和文件会串在一起——所以它被拦下了。你填的原文只显示在这个页面上，不会发给服务器。";
-  const lede1 = sidEgg
-  ? "这个学号被系统保留了，测试模式没开时不能提交。"
-  : "这个词被系统保留了，小组模式下不能当组名用。";
-  const lede2 = sidEgg ? "先回答三个问题，再回去换个学号 👇" : "先回答三个问题，再回去换个名字 👇";
-  const backText = sidEgg ? "← 回去老实填学号" : "← 回去老实填小组名";
-  const whyHint = sidEgg ? "比如：手滑 / 好奇 / 觉得是个隐藏学号……" : "比如：手滑 / 好奇 / 觉得听起来像个组名……";
-  const pageTitle = sidEgg ? "🕵️ -1 彩蛋" : "🕵️ personal 彩蛋";
-  const q3Opts = sidEgg
-  ? '<div class="opts" data-q="q3">' +
-  '<button class="btn opt" data-v="翻过源码了">翻过源码了 😏</button>' +
-  '<button class="btn opt" data-v="纯手滑">纯手滑</button>' +
-  '<button class="btn opt" data-v="我猜它是测试学号">我猜它是测试学号</button>' +
-  '<button class="btn opt" data-v="只是来试探彩蛋">只是来试探彩蛋</button></div>'
-  : '<div class="opts" data-q="q3">' +
-  '<button class="btn opt" data-v="翻过源码了">翻过源码了 😏</button>' +
-  '<button class="btn opt" data-v="纯手滑">纯手滑</button>' +
-  '<button class="btn opt" data-v="我猜它是保留字">我猜它是保留字</button>' +
-  '<button class="btn opt" data-v="只是来试探彩蛋">只是来试探彩蛋</button></div>';
+  const copy = {
+    'zh-CN': {
+      brand:'彩蛋', heading:'🕵️ 你填了「{raw}」？', sidQ1:'① 你知道 -1 在系统里代表什么吗？', personalQ1:'① 你知道 personal 是什么意思吗？', sidQ2:'② 为什么要在「学号」里填它？', personalQ2:'② 为什么要在「小组名」里填它？',
+      sidNote:'小科普：<code>-1</code> 是预留的测试学号，只有后台「测试模式」开启时才会被接受；没开启时填它就会跳到这里。你填的原文只显示在这个页面上，不会发给服务器。',
+      personalNote:'小科普：关掉小组制后，每个人单独交的作业会统一记在 <code>grp:personal</code> 下。如果小组模式也允许叫 personal，两种提交就会挤进同一个分组里，成员和文件会串在一起——所以它被拦下了。你填的原文只显示在这个页面上，不会发给服务器。',
+      sidLede1:'这个学号被系统保留了，测试模式没开时不能提交。',personalLede1:'这个词被系统保留了，小组模式下不能当组名用。',sidLede2:'先回答三个问题，再回去换个学号 👇',personalLede2:'先回答三个问题，再回去换个名字 👇',sidBack:'← 回去老实填学号',personalBack:'← 回去老实填小组名',sidHint:'比如：手滑 / 好奇 / 觉得是个隐藏学号……',personalHint:'比如：手滑 / 好奇 / 觉得听起来像个组名……',
+      sidTitle:'🕵️ -1 彩蛋',personalTitle:'🕵️ personal 彩蛋',sidA1:'知道，是测试学号',personalA1:'知道，就是「个人的」',guess:'大概猜得到',hint:'看提示说的',looked:'刚查的',unknown:'完全不知道',source:'翻过源码了 😏',slip:'纯手滑',sidA3:'我猜它是测试学号',personalA3:'我猜它是保留字',probe:'只是来试探彩蛋',q3:'③ 是猜到我的代码怎么写的了吗？',go:'提交口供（不会上传，纯本地娱乐）',
+      verdictSid:['结论：好眼力，-1 确实写在代码里，而且只有后台打开测试模式才会放行。不过作业还是要按名单内的学号交 😄','结论：猜对了，-1 是预留的测试学号。真想交它，得让管理员打开测试模式 👇','结论：手滑无罪，回去换个名单内的学号就行 🙌','结论：不管怎么来的，-1 这个彩蛋你算是找到了 🎉'],
+      verdictPersonal:['结论：好眼力，grp:personal 确实写在代码里。不过作业还是要按小组名交 😄','结论：猜对了，就是保留字。奖励你一个返回按钮 👇','结论：手滑无罪，回去改个组名就行 🙌','结论：不管怎么来的，这个彩蛋你算是找到了 🎉'],
+      noWhy:'（没写，沉默也是一种回答）',noAnswer:'（没选）',record:'📝 口供记录',safe:'放心，以上全部只在你自己的浏览器里，没发到服务器。'
+    },
+    'zh-TW': {
+      brand:'彩蛋', heading:'🕵️ 你填了「{raw}」？', sidQ1:'① 你知道 -1 在系統裡代表什麼嗎？', personalQ1:'① 你知道 personal 是什麼意思嗎？', sidQ2:'② 為什麼要在「學號」裡填它？', personalQ2:'② 為什麼要在「小組名稱」裡填它？',
+      sidNote:'小知識：<code>-1</code> 是預留的測試學號，只有管理後台開啟「測試模式」時才會接受；未開啟時填它就會來到這裡。你填寫的原文只會顯示在此頁，不會傳送到伺服器。',
+      personalNote:'小知識：關閉小組制後，每個人單獨提交的作業會統一記在 <code>grp:personal</code> 底下。如果小組模式也允許使用 personal，兩種提交就會擠進同一個群組，成員和檔案會混在一起——所以它被擋下了。你填寫的原文只會顯示在此頁，不會傳送到伺服器。',
+      sidLede1:'這個學號已被系統保留，未開啟測試模式時不能提交。',personalLede1:'這個詞已被系統保留，小組模式下不能作為組名。',sidLede2:'先回答三個問題，再回去換個學號 👇',personalLede2:'先回答三個問題，再回去換個名字 👇',sidBack:'← 回去填個正常學號',personalBack:'← 回去填個正常組名',sidHint:'例如：手滑 / 好奇 / 覺得是個隱藏學號……',personalHint:'例如：手滑 / 好奇 / 覺得聽起來像個組名……',
+      sidTitle:'🕵️ -1 彩蛋',personalTitle:'🕵️ personal 彩蛋',sidA1:'知道，是測試學號',personalA1:'知道，就是「個人的」',guess:'大概猜得到',hint:'看提示說的',looked:'剛查的',unknown:'完全不知道',source:'看過原始碼了 😏',slip:'純粹手滑',sidA3:'我猜它是測試學號',personalA3:'我猜它是保留字',probe:'只是來試探彩蛋',q3:'③ 猜到我的程式碼是怎麼寫的了嗎？',go:'提交口供（不會上傳，純本地娛樂）',
+      verdictSid:['結論：好眼力，-1 確實寫在程式碼裡，而且只有管理後台開啟測試模式才會放行。不過作業還是要用名單內的學號提交 😄','結論：猜對了，-1 是預留的測試學號。真想用它提交，得請管理員開啟測試模式 👇','結論：手滑無罪，回去換個名單內的學號就好 🙌','結論：不管怎麼來的，你算是找到 -1 這個彩蛋了 🎉'],
+      verdictPersonal:['結論：好眼力，grp:personal 確實寫在程式碼裡。不過作業還是要用組名提交 😄','結論：猜對了，就是保留字。送你一個返回按鈕 👇','結論：手滑無罪，回去改個組名就好 🙌','結論：不管怎麼來的，這個彩蛋算是被你找到了 🎉'],
+      noWhy:'（沒寫，沉默也是一種回答）',noAnswer:'（未選擇）',record:'📝 口供紀錄',safe:'放心，以上內容只會留在你的瀏覽器，不會傳送到伺服器。'
+    },
+    en: {
+      brand:'Easter egg', heading:'🕵️ You entered “{raw}”?', sidQ1:'① Do you know what -1 means in this system?', personalQ1:'① Do you know what “personal” means?', sidQ2:'② Why enter it as your student ID?', personalQ2:'② Why enter it as your team name?',
+      sidNote:'A quick note: <code>-1</code> is a reserved test student ID. It is accepted only when “Test Mode” is enabled in admin; otherwise entering it brings you here. Your original text is shown only on this page and is never sent to the server.',
+      personalNote:'A quick note: with teams disabled, individual submissions are stored under <code>grp:personal</code>. Allowing a team to also be named “personal” would mix both submission types, members, and files in one group, so that name is blocked. Your original text is shown only on this page and is never sent to the server.',
+      sidLede1:'This student ID is reserved and cannot be submitted while Test Mode is off.',personalLede1:'This word is reserved and cannot be used as a team name in team mode.',sidLede2:'Answer three questions, then go back and choose another student ID 👇',personalLede2:'Answer three questions, then go back and choose another name 👇',sidBack:'← Go enter a regular student ID',personalBack:'← Go enter a regular team name',sidHint:'For example: a typo / curiosity / thought it was a secret student ID…',personalHint:'For example: a typo / curiosity / thought it sounded like a team name…',
+      sidTitle:'🕵️ -1 Easter egg',personalTitle:'🕵️ personal Easter egg',sidA1:'Yes, it is a test student ID',personalA1:'Yes, it means “for one person”',guess:'I can roughly guess',hint:'I read the hint',looked:'I just looked it up',unknown:'No idea',source:'I read the source code 😏',slip:'Just a typo',sidA3:'I guessed it was a test student ID',personalA3:'I guessed it was a reserved word',probe:'I was just looking for Easter eggs',q3:'③ Did you guess how my code is written?',go:'Submit your confession (local fun only; nothing is uploaded)',
+      verdictSid:['Verdict: Sharp eyes! -1 really is in the code, and only admins can allow it by enabling Test Mode. Homework still needs an ID on the roster 😄','Verdict: Correct! -1 is a reserved test student ID. Ask an admin to enable Test Mode if you really need to use it 👇','Verdict: Typos happen. Go back and use a student ID on the roster 🙌','Verdict: However you got here, you found the -1 Easter egg 🎉'],
+      verdictPersonal:['Verdict: Sharp eyes! grp:personal really is in the code. Homework still needs a team name 😄','Verdict: Correct, it is a reserved word. Here is a bonus return button 👇','Verdict: Typos happen. Go back and change the team name 🙌','Verdict: However you got here, you found the Easter egg 🎉'],
+      noWhy:'(No answer; silence says something too)',noAnswer:'(not selected)',record:'📝 Confession',safe:'No worries: this stays in your browser and is never sent to the server.'
+    }
+  };
+  const locale = "<script>(function(){try{var k='lsocean-language',v=localStorage.getItem(k);window.eggLang=(v==='zh-TW'||v==='en')?v:'zh-CN'}catch(e){window.eggLang='zh-CN'}})();document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('select');s.id='localeToggle';s.className='locale-toggle';[['zh-CN','简体中文'],['zh-TW','繁體中文'],['en','English']].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];s.appendChild(o)});s.value=window.eggLang;s.setAttribute('aria-label','Language');s.addEventListener('change',function(){try{localStorage.setItem('lsocean-language',s.value)}catch(e){}location.reload()});document.body.appendChild(s)})<\/script>";
+  const question1 = sidEgg ? "sidQ1" : "personalQ1", question2 = sidEgg ? "sidQ2" : "personalQ2";
+  const q1Values = sidEgg ? ["知道，是测试学号","大概猜得到","看提示说的","完全不知道"] : ["知道，就是「个人的」","大概猜得到","刚查的","完全不知道"];
+  const q1Keys = sidEgg ? ["sidA1","guess","hint","unknown"] : ["personalA1","guess","looked","unknown"];
+  const q3Values = ["翻过源码了","纯手滑",sidEgg?"我猜它是测试学号":"我猜它是保留字","只是来试探彩蛋"];
+  const q3Keys = ["source","slip",sidEgg?"sidA3":"personalA3","probe"];
+  const options = (q, values, keys) => '<div class="opts" data-q="'+q+'">'+values.map((v,i)=>'<button class="btn opt" data-v="'+escapeHtml(v)+'" data-tkey="'+keys[i]+'">'+escapeHtml(v)+'</button>').join('')+'</div>';
   const verdicts = sidEgg ? [
-    "结论：好眼力，-1 确实写在代码里，而且只有后台打开测试模式才会放行。不过作业还是要按名单内的学号交 😄",
-    "结论：猜对了，-1 是预留的测试学号。真想交它，得让管理员打开测试模式 👇",
-    "结论：手滑无罪，回去换个名单内的学号就行 🙌",
-    "结论：不管怎么来的，-1 这个彩蛋你算是找到了 🎉"
+    'Sharp eyes, -1 is in the code and only passes when an admin enables Test Mode. Homework still needs an ID on the roster 😄',
+    'Correct: -1 is a reserved test student ID. Ask an admin to enable Test Mode 👇',
+    'Typos happen. Go back and use an ID on the roster 🙌',
+    'However you got here, you found the -1 Easter egg 🎉'
   ] : [
-    "结论：好眼力，grp:personal 确实写在代码里。不过作业还是要按小组名交 😄",
-    "结论：猜对了，就是保留字。奖励你一个返回按钮 👇",
-    "结论：手滑无罪，回去改个组名就行 🙌",
-    "结论：不管怎么来的，这个彩蛋你算是找到了 🎉"
+    'Sharp eyes, grp:personal is in the code. Homework still needs a team name 😄',
+    'Correct: it is a reserved word. Here is a bonus return button 👇',
+    'Typos happen. Go back and change the team name 🙌',
+    'However you got here, you found the Easter egg 🎉'
   ];
-  const verdictJs = JSON.stringify(verdicts);
-  const q1Opts = sidEgg
-  ? '<div class="opts" data-q="q1">' +
-  '<button class="btn opt" data-v="知道，是测试学号">知道，是测试学号</button>' +
-  '<button class="btn opt" data-v="大概猜得到">大概猜得到</button>' +
-  '<button class="btn opt" data-v="看提示说的">看提示说的</button>' +
-  '<button class="btn opt" data-v="完全不知道">完全不知道</button></div>'
-  : '<div class="opts" data-q="q1">' +
-  '<button class="btn opt" data-v="知道，就是「个人的」">知道，就是「个人的」</button>' +
-  '<button class="btn opt" data-v="大概猜得到">大概猜得到</button>' +
-  '<button class="btn opt" data-v="刚查的">刚查的</button>' +
-  '<button class="btn opt" data-v="完全不知道">完全不知道</button></div>';
+  const q1Opts = options('q1', q1Values, q1Keys), q3Opts = options('q3', q3Values, q3Keys);
   return String.raw`<!DOCTYPE html>
-  <html><head>${uiHead(pageTitle)}</head>
+  <html><head>${uiHead(sidEgg ? '🕵️ -1 彩蛋' : '🕵️ personal 彩蛋')}${locale}</head>
   <body class="app egg">
   <div class="aurora" aria-hidden="true"><span></span><span></span></div>
   <main class="shell">
   <header class="hero">
-  <div class="brand"><span class="dot"></span> 彩蛋</div>
-  <h1>🕵️ 你填了「<span>${shown}</span>」？</h1>
-  <p class="lede">${lede1}</p>
-  <p class="lede">${lede2}</p>
+  <div class="brand"><span class="dot"></span> <span data-egg="brand">彩蛋</span></div>
+  <h1 data-egg="heading" data-raw="${shown}">🕵️ 你填了「<span>${shown}</span>」？</h1>
+  <p class="lede" data-egg="${sidEgg?'sidLede1':'personalLede1'}"></p>
+  <p class="lede" data-egg="${sidEgg?'sidLede2':'personalLede2'}"></p>
   </header>
-  <section class="glass card"><h2>${q1}</h2>
-  ${q1Opts}</section>
-  <section class="glass card"><h2>${q2}</h2>
-  <textarea id="why" placeholder="${whyHint}"></textarea></section>
-  <section class="glass card"><h2>③ 是猜到我的代码怎么写的了吗？</h2>
-  ${q3Opts}</section>
-  <button class="btn btn-primary btn-block" id="go">提交口供（不会上传，纯本地娱乐）</button>
+  <section class="glass card"><h2 data-egg="${question1}"></h2>${q1Opts}</section>
+  <section class="glass card"><h2 data-egg="${question2}"></h2><textarea id="why" data-egg-placeholder="${sidEgg?'sidHint':'personalHint'}"></textarea></section>
+  <section class="glass card"><h2 data-egg="q3"></h2>${q3Opts}</section>
+  <button class="btn btn-primary btn-block" id="go" data-egg="go"></button>
   <div id="verdict" class="glass"></div>
-  <a class="back" href="/">${backText}</a>
-  <p class="note">${note}</p>
-  </div>
+  <a class="back" href="/" data-egg="${sidEgg?'sidBack':'personalBack'}"></a>
+  <p class="note" data-egg-html="${sidEgg?'sidNote':'personalNote'}"></p>
+  </main>
   <script>
-  var V = ${verdictJs};
-  var answers = {q1:'', q3:''};
-  document.querySelectorAll('.opts').forEach(function(box){
-    var q = box.dataset.q;
-    box.querySelectorAll('.opt').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        box.querySelectorAll('.opt').forEach(function(b){ b.classList.remove('on'); });
-        btn.classList.add('on');
-        answers[q] = btn.dataset.v;
-      });
-    });
-  });
-  document.getElementById('go').addEventListener('click', function(){
-    var why = document.getElementById('why').value.trim() || '（没写，沉默也是一种回答）';
-    var q1 = answers.q1 || '（没选）';
-    var q3 = answers.q3 || '（没选）';
-    var lines = ['📝 口供记录', '① ' + q1, '② ' + why, '③ ' + q3, ''];
-    if (q3.indexOf('源码') >= 0) lines.push(V[0]);
-    else if (q3.indexOf('保留字') >= 0 || q3.indexOf('测试学号') >= 0) lines.push(V[1]);
-    else if (q3.indexOf('手滑') >= 0) lines.push(V[2]);
-    else lines.push(V[3]);
-    lines.push('', '放心，以上全部只在你自己的浏览器里，没发到服务器。');
-    var v = document.getElementById('verdict');
-    v.textContent = lines.join(String.fromCharCode(10));
-    v.style.display = 'block';
-    v.scrollIntoView({behavior:'smooth', block:'nearest'});
-  });
+  var C = ${JSON.stringify(copy)}, isSid=${sidEgg}, raw=${JSON.stringify(String(raw || 'personal').slice(0,50))}, V=${JSON.stringify(verdicts)};
+  function applyEggLocale(){var c=C[window.eggLang]||C['zh-CN'];document.documentElement.lang=window.eggLang;document.title=isSid?c.sidTitle:c.personalTitle;
+    document.querySelectorAll('[data-egg]').forEach(function(n){var k=n.getAttribute('data-egg'),s=c[k];if(k==='heading')s=s.replace('{raw}',raw);n.textContent=s});
+    document.querySelectorAll('[data-tkey]').forEach(function(n){n.textContent=c[n.getAttribute('data-tkey')]});
+    var ta=document.getElementById('why');ta.placeholder=c[ta.getAttribute('data-egg-placeholder')];document.querySelector('[data-egg-html]').innerHTML=c[document.querySelector('[data-egg-html]').getAttribute('data-egg-html')];
+  }
+  applyEggLocale();
+  document.addEventListener('DOMContentLoaded',applyEggLocale);
+  var answers={q1:'',q3:''};
+  document.querySelectorAll('.opts').forEach(function(box){var q=box.dataset.q;box.querySelectorAll('.opt').forEach(function(btn){btn.addEventListener('click',function(){box.querySelectorAll('.opt').forEach(function(b){b.classList.remove('on')});btn.classList.add('on');answers[q]=btn.dataset.v})})});
+  document.getElementById('go').addEventListener('click',function(){var c=C[window.eggLang]||C['zh-CN'], why=document.getElementById('why').value.trim()||c.noWhy, q1=answers.q1||c.noAnswer,q3=answers.q3||c.noAnswer, idx=q3.indexOf('源码')>=0?0:(q3.indexOf('保留字')>=0||q3.indexOf('测试学号')>=0)?1:q3.indexOf('手滑')>=0?2:3;
+    var display=function(q,val){var n=document.querySelector('[data-q="'+q+'"] [data-v="'+val.replace(/"/g,'&quot;')+'"]');return n?n.textContent:val};
+    var lines=[c.record,'① '+display('q1',q1),'② '+why,'③ '+display('q3',q3),'',c[sidEgg?'verdictSid':'verdictPersonal'][idx],'',c.safe],v=document.getElementById('verdict');v.textContent=lines.join(String.fromCharCode(10));v.style.display='block';v.scrollIntoView({behavior:'smooth',block:'nearest'})});
   </script>
   <footer class="foot">该系统全量开源：<a href="https://github.com/WhisperSea-LS/lsocean-web" target="_blank" rel="noopener noreferrer">github.com/WhisperSea-LS/lsocean-web</a></footer>
   </main></body></html>`;
@@ -1913,7 +1917,7 @@ async function handleAdmin(req, env) {
   html += deadlineHtml;
 
   var teamPage=await env.GROUP_KV.list({prefix:"team:"});
-  html += '<section class="glass card"><div class="section-head"><h2>👥 小组管理</h2><span class="pill">'+teamPage.keys.length+' 组</span></div><p>组人数限制：'+cfg.groupMin+'–'+cfg.groupMax+' 人。清除小组会解除全部组员关系及待处理邀请，不删除已经提交的作业记录。</p><form method="POST" action="/admin/clear-teams" onsubmit="return confirm(\'清除所有小组和邀请？已提交作业会保留。\')"><input type="hidden" name="token" value="'+at+'"><button type="submit" class="btn btn-danger-ghost btn-xs">一键清除所有组</button></form></section>';
+  html += '<section class="glass card"><div class="section-head"><h2>👥 小组管理</h2><span class="pill">'+teamPage.keys.length+' 组</span></div><p><span>组人数限制：</span>'+cfg.groupMin+'–'+cfg.groupMax+'<span> 人。清除小组会解除全部组员关系及待处理邀请，不删除已经提交的作业记录。</span></p><form method="POST" action="/admin/clear-teams" onsubmit="return confirm(\'清除所有小组和邀请？已提交作业会保留。\')"><input type="hidden" name="token" value="'+at+'"><button type="submit" class="btn btn-danger-ghost btn-xs">一键清除所有组</button></form></section>';
   var usableGrants = grants.filter(function (x) { return !x.used; });
   html += '<section id="grants" class="glass card"><div class="section-head"><h2>🔑 临时提交凭证</h2><span class="pill">一次性</span></div>';
   html += '<p class="meta" style="font-size:13px;color:#687892;margin:0 0 12px">截止后学生凭凭证可补交一次，提交成功即自动作废。凭证只是「绕过截止时间」，手动关闭提交时仍然拒绝。</p>';
